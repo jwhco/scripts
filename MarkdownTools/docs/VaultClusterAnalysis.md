@@ -1,19 +1,23 @@
-VAULT CLUSTER ANALYSIS - usage
-==============================
+# VAULT CLUSTER ANALYSIS -
 
-One file, no dependencies beyond Windows PowerShell 5.1 or PowerShell 7.
-Reads Markdown only. Writes nothing into the vault unless you point -OutputDir
-at a folder inside it (not recommended); default output is %TEMP%.
+##  Usage
 
-RUN
+- One file, no dependencies beyond Windows PowerShell 5.1 or PowerShell 7.
+- Reads Markdown only. Writes nothing into the vault unless you point `-OutputDir` at a folder inside it (not recommended); default output is %TEMP%.
+
+## RUN
 ---
 From this folder:
 
+```powershell
   powershell -ExecutionPolicy Bypass -File .\VaultClusterAnalysis.ps1 -VaultPath "C:\Users\hittj\Github\obsidian"
+```
 
 Against another vault, with raw signal tables and a different momentum year:
 
+```powershell
   powershell -ExecutionPolicy Bypass -File .\VaultClusterAnalysis.ps1 -VaultPath "D:\notes" -OutputDir "D:\analysis" -IncludeRawSignals -SinceYear 2025
+```
 
 PARAMETERS
 ----------
@@ -39,8 +43,7 @@ OUTPUT
   title_trigrams.tsv, folders.tsv, subfolders.tsv, types.tsv, status.tsv,
   platforms.tsv, pairs.tsv (tag co-occurrence with Jaccard), notes.tsv.
 
-HOW IT DECIDES MEMBERSHIP
--------------------------
+## HOW IT DECIDES MEMBERSHIP
 Root keywords come from the filenames in Taxonomy\Keywords. A Zettelkasten
 timestamp prefix and a trailing "Root" are stripped. If that folder is absent,
 the script warns and uses tags alone.
@@ -56,13 +59,14 @@ one root in title/tags, or two roots in title/tags.
 Resumes, invoices, chat logs, daily-note titles, and workflow scaffolding are
 excluded by Get-NoisePattern. Edit that function to change what is filtered.
 
-EDITING CLUSTERS
-----------------
-Open the script and edit the Get-ClusterDefinitions function near the top.
+## EDITING CLUSTERS
+
+- You may need a cluster discovery tool to reliably identify clusters for naming, or use keyword research. How you define clusters could bias outcomes.
+- Open the script and edit the Get-ClusterDefinitions function near the top.
 Each cluster has "anchors" (root keyword names) and "tags" (YAML tags), both
 pipe-delimited. Add a cluster by adding one entry. No other edits needed.
 
-PERFORMANCE
------------
+## PERFORMANCE
+
 About 26,700 notes / 100 MB took a few minutes on Windows PowerShell 5.1.
 Output folder is excluded automatically from the scan.
