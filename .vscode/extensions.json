@@ -13,6 +13,7 @@
 		"ms-vscode-remote.remote-wsl",
 		"mark-wiemer.vscode-autohotkey-plus-plus",
 		"janisdd.vscode-edit-csv",
+		"esbenp.prettier-vscode",
 		"ltex-plus.vscode-ltex-plus"
 	]
 }
