@@ -10,7 +10,11 @@ all: $(TOOLS)
 $(filter-out MarkdownTools,$(TOOLS)):
 	$(MAKE) python-requirements TOOL=$@
 
-MarkdownTools: nltk spacy
+MarkdownTools: TOOL = MarkdownTools
+MarkdownTools: python-requirements
+	$(MAKE) nltk
+	$(MAKE) spacy
+
 TidyObsidian: nltk
 
 python:
@@ -28,12 +32,18 @@ python-requirements: python
 	fi; \
 	python -m pip install -r "$(TOOL)/requirements.txt"
 
-nltk: TOOL = MarkdownTools
-nltk: python-requirements
-	.venv/bin/python -c "import nltk; nltk.download('popular'); nltk.download('stopwords'); nltk.download('punkt')"
+nltk: python
+	@if [ "$$VIRTUAL_ENV" != "$(CURDIR)/.venv" ]; then \
+		. .venv/bin/activate || exit $$?; \
+	fi; \
+	python -m pip install nltk && \
+	python -c "import nltk; nltk.download('popular'); nltk.download('stopwords'); nltk.download('punkt')"
 
-spacy: TOOL = MarkdownTools
-spacy: python-requirements
-	.venv/bin/python -m spacy download en_core_web_sm
+spacy: python
+	@if [ "$$VIRTUAL_ENV" != "$(CURDIR)/.venv" ]; then \
+		. .venv/bin/activate || exit $$?; \
+	fi; \
+	python -m pip install spacy && \
+	python -m spacy download en_core_web_sm
 
 .PHONY: all python python-requirements nltk spacy $(TOOLS)
