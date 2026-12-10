@@ -5,10 +5,13 @@
 TOOLS := $(patsubst %/,%,$(wildcard */))
 
 all: python
-	@for tool in $(TOOLS); do \
+	@if [ "$$VIRTUAL_ENV" != "$(CURDIR)/.venv" ]; then \
+		. .venv/bin/activate || exit $$?; \
+	fi; \
+	for tool in $(TOOLS); do \
 		if [ -f "$$tool/requirements.txt" ]; then \
 			echo "Installing requirements for $$tool"; \
-			.venv/bin/python -m pip install -r "$$tool/requirements.txt" || exit $$?; \
+			python -m pip install -r "$$tool/requirements.txt" || exit $$?; \
 		fi; \
 	done
 
