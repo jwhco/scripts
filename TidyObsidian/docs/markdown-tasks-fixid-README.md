@@ -1,5 +1,5 @@
 # Fix Missing Obsidian Task Dataview ID
 
-## Usuage
+## Usage
 
-- Best if ran in the ROOT directory of an obsidian value. 
+- Best if ran in the ROOT directory of an obsidian value.

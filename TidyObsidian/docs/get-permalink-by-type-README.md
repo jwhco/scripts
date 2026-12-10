@@ -1,0 +1,55 @@
+# Get Permalinks By Type in Repository
+
+## Purpose
+
+- Find `permalink` and `canonical` from YAML front matter in markdown files, print them to the screen. Validate those URLs for completeness. 
+
+
+## Issues
+
+## Requirements
+
+- Load all the URLs up into memory using `pandas`, then standardize, dedup, and validate before printing. A column for domain, slug, and break out any Google Analytics UTM details. 
+- Be able to find URLs in Obsidian vault markdown notes YAML front matter for specific `channel` no matter the type of document. This extraction could have command line `--channel ABR` or `--catalog A1234B` or any combination. 
+  - Related to Podcast Syndcation Auditing, #48 Issue.
+
+- Extract from the Obsidian repo third-party links referenced from content, as `permalink` or `canonical` in YAML front matter.
+
+- When possible read files in parallel, filter early to determine if there is a YAML front matter match, then load into a `pandas` dataframe. Use multiple processors if available. 
+  - When building out the table, write the table first, then sort out printing as a seperate function. Always capture in the table details from possible arguments as columns when extracted from the files.
+  - Cache somewhere this table to minimize file reads. This would allow a last modified date check before reading the file. Capture file creation and modification dates, as well as last scan.
+  - Load the cache when the script starts. Place in the root of the Obsidian repository (you'll see a `.obsidian` configuration folder) under name `.tidyobsidian` to be recalled later.
+
+- Optimize for very large notes vaults. Try not to read the same files all the time and be able to query off cached details. Store cache in plain text so it can be used as a datasource for other tools.
+  - Use CSV or something that can be analyzed in VsCode Data Wrangler. The goal is to make the cache useful for other tools.
+
+- Have an option to extract any and all URLs from the Obsidian Vault by `http.*://` in a string. This is not a default option. Needs to be requested with `--all-url` yet still bound by `channel`, `catalog`, or document `type` parameters.
+
+## Usage
+
+Get a list of all the `permalink` URLs from an Obsidian repository.
+
+```bash
+cd $OBSIDIAN_VAULT
+python3 get-permalink-by-type.md --yaml-type discussion 
+```
+
+Where:
+- `--yaml-type` shows documents with `type:` YAML front matter matching token.
+- `--channel` checks only YAML front matter `channel:` value match.
+- `--catalog` checks only YAML front matter `catalog: ` value match.
+
+Only markdown with `type: Discussion` will be searched in YAML front matter only for `permalink` and `conanical` then display to screen. 
+
+
+## User Story
+
+- User wants to inventory all URLs related to published work for `type: Post` on `channel: ABR` to feed report to link checker.
+  - Run the script against an Obsidian vault, pipe screen output to plain text list using the `--url-only` argument. Produces plain text list of URLs.
+  
+
+
+  
+> Copyright 2026 [JWH Consolidated LLC](https://www.jwhco.com/?utm_source=repository&utm_medium=github.com&utm_content=permalink-by-type) All rights reserved.
+
+/EOF/
