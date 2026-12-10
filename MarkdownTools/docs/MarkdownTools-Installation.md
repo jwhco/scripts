@@ -2,6 +2,19 @@
 
 ## Environment
 
+From the repository root, use Make to create the shared virtual environment,
+install requirements, and download the NLTK data and spaCy model:
+
+```bash
+make MarkdownTools
+```
+
+To install requirements for another tool, use its directory name as the target
+(for example, `make TidyObsidian`). Run `make all` to process every tool with a
+`requirements.txt` file.
+
+Alternatively, install manually:
+
 1. Setup the Python3 virtual environment,
 2. Install required Python3 modules,
 
