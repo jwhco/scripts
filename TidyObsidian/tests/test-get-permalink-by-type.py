@@ -107,6 +107,58 @@ class GetPermalinkByTypeTest(unittest.TestCase):
 
             self.assertEqual(frame.loc[0, "file"], "notes/post.md")
 
+    def test_limit_stops_after_requested_records_without_writing_partial_cache(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "first.md").write_text(
+                "---\n"
+                "permalink: https://example.com/one\n"
+                "canonical: https://example.com/two\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            (root / "second.md").write_text(
+                "---\n"
+                "permalink: https://example.com/three\n"
+                "---\n",
+                encoding="utf-8",
+            )
+
+            limited = MODULE.build_inventory(root, workers=1, limit=1)
+            cache_path = root / ".tidyobsidian" / "url-inventory.csv"
+
+            self.assertEqual(len(limited), 1)
+            self.assertFalse(cache_path.exists())
+
+            complete = MODULE.build_inventory(root, workers=1)
+
+            self.assertEqual(len(complete), 3)
+            self.assertTrue(cache_path.is_file())
+
+    def test_limit_can_reuse_cached_entries(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "first.md").write_text(
+                "---\n"
+                "permalink: https://example.com/one\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            (root / "second.md").write_text(
+                "---\n"
+                "permalink: https://example.com/two\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            MODULE.build_inventory(root, workers=1)
+            cache_path = root / ".tidyobsidian" / "url-inventory.csv"
+            original_cache = cache_path.read_text(encoding="utf-8")
+
+            limited = MODULE.build_inventory(root, workers=1, limit=1)
+
+            self.assertEqual(len(limited), 1)
+            self.assertEqual(cache_path.read_text(encoding="utf-8"), original_cache)
+
 
 if __name__ == "__main__":
     unittest.main()

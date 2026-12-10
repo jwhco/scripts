@@ -133,7 +133,6 @@ def read_markdown(path):
 
 
 def find_markdown_files(root):
-    files = []
     for directory, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(
             name for name in dirnames
@@ -142,8 +141,7 @@ def find_markdown_files(root):
         for filename in sorted(filenames):
             if filename.startswith(".") or not filename.lower().endswith(".md"):
                 continue
-            files.append(Path(directory) / filename)
-    return files
+            yield Path(directory) / filename
 
 
 def iso_timestamp(timestamp):
@@ -251,7 +249,7 @@ def resolve_vault_root(directory=None):
 
 
 def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=False,
-                    workers=None, refresh=False):
+                    workers=None, refresh=False, limit=None):
     root = root.resolve()
     cache_path = root / CACHE_DIRNAME / CACHE_FILENAME
     cache = load_cache(cache_path)
@@ -260,44 +258,77 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
     records = []
     changed_paths = set()
 
-    for path_text_stat in (
-        read_markdown(path) for path in files
-    ):
-        path, text, stat = path_text_stat
-        if text is None:
-            continue
+    if limit is not None:
+        for path in files:
+            if len(records) >= limit:
+                break
 
-        modified = iso_timestamp(stat.st_mtime)
-        try:
-            relative_path = path.relative_to(root).as_posix()
-        except ValueError:
-            relative_path = str(path)
-
-        if not refresh and not cache.empty:
-            cached = cache[cache["file"] == relative_path]
-            required_source = "all" if all_urls else "yaml"
-            cached = cached[cached["source"] == required_source]
-            if not cached.empty and set(cached["file_modified"].dropna()) == {modified}:
-                records.extend(cached.to_dict("records"))
+            path_text_stat = read_markdown(path)
+            path, text, stat = path_text_stat
+            if text is None:
                 continue
-        changed_paths.add(path)
 
-    if changed_paths:
-        inputs = [read_markdown(path) for path in sorted(changed_paths)]
-        if workers and workers > 1:
-            with ThreadPoolExecutor(max_workers=workers) as executor:
-                batches = executor.map(
-                    scan_file,
-                    inputs,
-                    [ (yaml_type, channel, catalog) ] * len(inputs),
-                    [all_urls] * len(inputs),
-                    [root] * len(inputs),
+            modified = iso_timestamp(stat.st_mtime)
+            try:
+                relative_path = path.relative_to(root).as_posix()
+            except ValueError:
+                relative_path = str(path)
+
+            batch = None
+            if not refresh and not cache.empty:
+                cached = cache[cache["file"] == relative_path]
+                required_source = "all" if all_urls else "yaml"
+                cached = cached[cached["source"] == required_source]
+                if not cached.empty and set(cached["file_modified"].dropna()) == {modified}:
+                    batch = apply_filters(cached, yaml_type, channel, catalog).to_dict("records")
+
+            if batch is None:
+                batch = scan_file(
+                    path_text_stat,
+                    (yaml_type, channel, catalog),
+                    all_urls,
+                    root,
                 )
-                for batch in batches:
-                    records.extend(batch)
-        else:
-            for item in inputs:
-                records.extend(scan_file(item, (yaml_type, channel, catalog), all_urls, root))
+            records.extend(batch[:limit - len(records)])
+    else:
+        for path_text_stat in (
+            read_markdown(path) for path in files
+        ):
+            path, text, stat = path_text_stat
+            if text is None:
+                continue
+
+            modified = iso_timestamp(stat.st_mtime)
+            try:
+                relative_path = path.relative_to(root).as_posix()
+            except ValueError:
+                relative_path = str(path)
+
+            if not refresh and not cache.empty:
+                cached = cache[cache["file"] == relative_path]
+                required_source = "all" if all_urls else "yaml"
+                cached = cached[cached["source"] == required_source]
+                if not cached.empty and set(cached["file_modified"].dropna()) == {modified}:
+                    records.extend(cached.to_dict("records"))
+                    continue
+            changed_paths.add(path)
+
+        if changed_paths:
+            inputs = [read_markdown(path) for path in sorted(changed_paths)]
+            if workers and workers > 1:
+                with ThreadPoolExecutor(max_workers=workers) as executor:
+                    batches = executor.map(
+                        scan_file,
+                        inputs,
+                        [(yaml_type, channel, catalog)] * len(inputs),
+                        [all_urls] * len(inputs),
+                        [root] * len(inputs),
+                    )
+                    for batch in batches:
+                        records.extend(batch)
+            else:
+                for item in inputs:
+                    records.extend(scan_file(item, (yaml_type, channel, catalog), all_urls, root))
 
     if records:
         frame = pd.DataFrame(records)
@@ -310,7 +341,8 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
     else:
         frame = pd.DataFrame(columns=CACHE_COLUMNS)
 
-    save_cache(frame, cache_path)
+    if limit is None:
+        save_cache(frame, cache_path)
     return frame
 
 
@@ -372,6 +404,8 @@ def main():
                         help="Maximum parallel file readers (default: 4)")
     parser.add_argument("--refresh", action="store_true",
                         help="Ignore cached rows and rescan changed or unchanged files")
+    parser.add_argument("--limit", type=int,
+                        help="Return at most this many URL records and stop scanning early")
     args = parser.parse_args()
 
     directory = args.vault_root or (args.directory if args.directory != "." else None)
@@ -380,6 +414,8 @@ def main():
         parser.error(f"vault root not found: {root}")
     if args.workers < 1:
         parser.error("--workers must be at least 1")
+    if args.limit is not None and args.limit < 0:
+        parser.error("--limit must be zero or greater")
 
     frame = build_inventory(
         root,
@@ -389,6 +425,7 @@ def main():
         all_urls=args.all_url,
         workers=args.workers,
         refresh=args.refresh,
+        limit=args.limit,
     )
     frame = apply_filters(frame, args.yaml_type, args.channel, args.catalog)
     print_report(frame, args.url_only)

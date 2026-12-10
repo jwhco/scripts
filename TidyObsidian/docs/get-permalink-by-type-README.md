@@ -48,6 +48,7 @@ python3 get-permalink-by-type.py /path/to/vault
 python3 get-permalink-by-type.py /path/to/vault --yaml-type Post
 python3 get-permalink-by-type.py /path/to/vault --channel ABR --catalog A1234B
 python3 get-permalink-by-type.py /path/to/vault --all-url --url-only
+python3 get-permalink-by-type.py /path/to/vault --limit 100
 python3 get-permalink-by-type.py --vault-root /path/to/vault
 ```
 
@@ -62,6 +63,7 @@ and searches upward for the nearest directory containing `.obsidian`.
 - `--url-only`: print unique URLs only.
 - `--workers`: set the number of parallel readers.
 - `--refresh`: rescan all Markdown files instead of reusing unchanged cache entries.
+- `--limit`: return at most the specified number of URL records and stop scanning once that many matching records are found. Limited runs do not update the cache, to avoid replacing the complete inventory with partial results.
 
 The script stores a CSV inventory at `.tidyobsidian/url-inventory.csv` in the vault root. Cached entries are reused until the Markdown file's modification time changes.
 
