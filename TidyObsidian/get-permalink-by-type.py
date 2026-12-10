@@ -251,6 +251,9 @@ def resolve_vault_root(directory=None):
 def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=False,
                     workers=None, refresh=False, limit=None):
     root = root.resolve()
+    if limit == 0:
+        return pd.DataFrame(columns=CACHE_COLUMNS)
+
     cache_path = root / CACHE_DIRNAME / CACHE_FILENAME
     cache = load_cache(cache_path)
 
@@ -265,7 +268,7 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
 
             path_text_stat = read_markdown(path)
             path, text, stat = path_text_stat
-            if text is None:
+            if text is None or stat is None:
                 continue
 
             modified = iso_timestamp(stat.st_mtime)
@@ -295,7 +298,7 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
             read_markdown(path) for path in files
         ):
             path, text, stat = path_text_stat
-            if text is None:
+            if text is None or stat is None:
                 continue
 
             modified = iso_timestamp(stat.st_mtime)
@@ -369,20 +372,15 @@ def apply_filters(frame, yaml_type=None, channel=None, catalog=None):
     return frame[mask].reset_index(drop=True)
 
 
-def print_report(frame, url_only=False):
-    if url_only:
+def print_report(frame, columns=None):
+    if frame.empty:
+        return
+
+    if columns:
+        print(frame.to_string(index=False, columns=columns))
+    else:
         for url in frame["url"].dropna().drop_duplicates().sort_values():
             print(url)
-        return
-
-    if frame.empty:
-        print("No matching URLs found.")
-        return
-
-    print(frame.to_string(
-        index=False,
-        columns=["url", "domain", "slug", "type", "channel", "catalog", "source", "file"],
-    ))
 
 
 def main():
@@ -399,7 +397,9 @@ def main():
     parser.add_argument("--all-url", action="store_true",
                         help="Extract all HTTP(S) URLs from matching documents")
     parser.add_argument("--url-only", action="store_true",
-                        help="Print only unique URLs")
+                        help="Compatibility flag; URL-only output is the default")
+    parser.add_argument("--columns",
+                        help="Comma-separated cache fields to print instead of URLs")
     parser.add_argument("--workers", type=int, default=4,
                         help="Maximum parallel file readers (default: 4)")
     parser.add_argument("--refresh", action="store_true",
@@ -416,6 +416,14 @@ def main():
         parser.error("--workers must be at least 1")
     if args.limit is not None and args.limit < 0:
         parser.error("--limit must be zero or greater")
+    columns = None
+    if args.columns is not None:
+        columns = [column.strip() for column in args.columns.split(",")]
+        invalid_columns = [column for column in columns if column not in CACHE_COLUMNS]
+        if not columns or any(not column for column in columns) or invalid_columns:
+            parser.error(
+                f"--columns must be a comma-separated list of cache fields: {', '.join(CACHE_COLUMNS)}"
+            )
 
     frame = build_inventory(
         root,
@@ -428,7 +436,7 @@ def main():
         limit=args.limit,
     )
     frame = apply_filters(frame, args.yaml_type, args.channel, args.catalog)
-    print_report(frame, args.url_only)
+    print_report(frame, columns)
 
 
 if __name__ == "__main__":

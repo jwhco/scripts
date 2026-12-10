@@ -1,7 +1,9 @@
 import importlib.util
+import io
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 
@@ -158,6 +160,55 @@ class GetPermalinkByTypeTest(unittest.TestCase):
 
             self.assertEqual(len(limited), 1)
             self.assertEqual(cache_path.read_text(encoding="utf-8"), original_cache)
+
+    def test_zero_limit_returns_no_records_without_creating_cache(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "note.md").write_text(
+                "---\n"
+                "permalink: https://example.com/one\n"
+                "---\n",
+                encoding="utf-8",
+            )
+
+            frame = MODULE.build_inventory(root, limit=0)
+
+            self.assertTrue(frame.empty)
+            self.assertFalse((root / ".tidyobsidian" / "url-inventory.csv").exists())
+
+    def test_report_defaults_to_unique_urls(self):
+        frame = MODULE.pd.DataFrame({
+            "url": [
+                "https://example.com/two",
+                "https://example.com/one",
+                "https://example.com/two",
+            ],
+        })
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            MODULE.print_report(frame)
+
+        self.assertEqual(
+            output.getvalue(),
+            "https://example.com/one\nhttps://example.com/two\n",
+        )
+
+    def test_report_can_print_selected_cache_columns(self):
+        frame = MODULE.pd.DataFrame({
+            "url": ["https://example.com/one"],
+            "domain": ["example.com"],
+            "source": ["yaml"],
+        })
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            MODULE.print_report(frame, ["url", "domain", "source"])
+
+        self.assertIn("url", output.getvalue())
+        self.assertIn("domain", output.getvalue())
+        self.assertIn("source", output.getvalue())
+        self.assertIn("https://example.com/one", output.getvalue())
 
 
 if __name__ == "__main__":
