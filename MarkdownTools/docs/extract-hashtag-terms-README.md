@@ -41,7 +41,7 @@ Where:
     - User notices misspellings. They then search for those terms in their note-taking repository. Terms are corrected with a replacement.
 - User doesn't want singular and plural hashtags to dilute keyword clustering. After running script, a list of normalized hashtags are presented.
     - Notices `knowledge worker` and `knowledge workers`, a search can be done to determine context.
-    - The search would need to be the lesser of the phrase, `#KnowledgeWorker`, `#knowledge-worker`, or `-knowledge-worker` to determine use.
+    - The search would need to be the lesser of the phrase, `#KnowledgeWorker`, `#knowledge-worker`, or `- knowledge-worker` to determine use.
     - The most appropriate term can be selected. A search and replace can standardize across note-taking application.
 
 > Copyright 2026 [JWH Consolidated LLC](https://www.jwhco.com/?utm_source=repository&utm_medium=github.com&utm_content=extract-hashtag-terms) All rights reserved.
