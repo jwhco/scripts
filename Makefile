@@ -20,4 +20,8 @@ python:
 		python3 -m venv .venv; \
 	fi
 
+
+nltk: python
+	python3 -c "import nltk; nltk.download('popular'); nltk.download('stopwords'); nltk.download('punkt')"
+
 .PHONY: all python
