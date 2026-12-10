@@ -24,4 +24,7 @@ python:
 nltk: python
 	python3 -c "import nltk; nltk.download('popular'); nltk.download('stopwords'); nltk.download('punkt')"
 
+spacy: python
+	python3 -m spacy download en_core_web_sm
+
 .PHONY: all python
