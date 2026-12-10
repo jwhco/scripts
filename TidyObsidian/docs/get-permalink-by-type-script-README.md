@@ -9,7 +9,12 @@ python3 get-permalink-by-type.py /path/to/vault
 python3 get-permalink-by-type.py /path/to/vault --yaml-type Post
 python3 get-permalink-by-type.py /path/to/vault --channel ABR --catalog A1234B
 python3 get-permalink-by-type.py /path/to/vault --all-url --url-only
+python3 get-permalink-by-type.py --vault-root /path/to/vault
 ```
+
+When run without `--vault-root` or a positional directory, the script uses
+`OBSIDIAN_VAULT` if set. Otherwise it starts at the current working directory
+and searches upward for the nearest directory containing `.obsidian`.
 
 - `--yaml-type`: match the YAML `type` value.
 - `--channel`: match the YAML `channel` value.

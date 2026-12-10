@@ -4,6 +4,7 @@ Extract permalink and canonical URLs from Obsidian-style Markdown YAML front mat
 
 Usage:
   python3 get-permalink-by-type.py /path/to/vault
+  python3 get-permalink-by-type.py --vault-root /path/to/vault
   python3 get-permalink-by-type.py /path/to/vault --yaml-type Post
   python3 get-permalink-by-type.py . --channel ABR --catalog A1234B
   python3 get-permalink-by-type.py . --all-url --url-only
@@ -149,12 +150,20 @@ def iso_timestamp(timestamp):
     return datetime.fromtimestamp(timestamp, timezone.utc).isoformat()
 
 
-def scan_file(path_text_stat, filters, all_urls):
+def scan_file(path_text_stat, filters, all_urls, root):
     path, text, stat = path_text_stat
     if text is None:
         return []
 
     metadata, body = parse_yaml_front_matter(text)
+    if not metadata_matches(metadata, *filters):
+        return []
+
+    try:
+        relative_path = path.relative_to(root).as_posix()
+    except ValueError:
+        relative_path = str(path)
+
     if all_urls:
         raw_urls = URL_PATTERN.findall(body)
         for key in ("permalink", "canonical"):
@@ -185,7 +194,7 @@ def scan_file(path_text_stat, filters, all_urls):
         seen.add(url)
         parts = extract_url_parts(url)
         records.append({
-            "file": str(path),
+            "file": relative_path,
             "file_created": created,
             "file_modified": modified,
             "last_scan": last_scan,
@@ -225,6 +234,22 @@ def save_cache(frame, cache_path):
     frame.to_csv(cache_path, index=False, columns=CACHE_COLUMNS)
 
 
+def resolve_vault_root(directory=None):
+    """Resolve the vault root from an explicit path or the current working directory."""
+    if directory:
+        return Path(directory).expanduser().resolve()
+
+    configured_root = os.environ.get("OBSIDIAN_VAULT")
+    if configured_root:
+        return Path(configured_root).expanduser().resolve()
+
+    current = Path.cwd().resolve()
+    for candidate in (current, *current.parents):
+        if (candidate / ".obsidian").is_dir():
+            return candidate
+    return current
+
+
 def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=False,
                     workers=None, refresh=False):
     root = root.resolve()
@@ -243,8 +268,13 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
             continue
 
         modified = iso_timestamp(stat.st_mtime)
+        try:
+            relative_path = path.relative_to(root).as_posix()
+        except ValueError:
+            relative_path = str(path)
+
         if not refresh and not cache.empty:
-            cached = cache[cache["file"] == str(path)]
+            cached = cache[cache["file"] == relative_path]
             required_source = "all" if all_urls else "yaml"
             cached = cached[cached["source"] == required_source]
             if not cached.empty and set(cached["file_modified"].dropna()) == {modified}:
@@ -261,12 +291,13 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
                     inputs,
                     [ (yaml_type, channel, catalog) ] * len(inputs),
                     [all_urls] * len(inputs),
+                    [root] * len(inputs),
                 )
                 for batch in batches:
                     records.extend(batch)
         else:
             for item in inputs:
-                records.extend(scan_file(item, (yaml_type, channel, catalog), all_urls))
+                records.extend(scan_file(item, (yaml_type, channel, catalog), all_urls, root))
 
     if records:
         frame = pd.DataFrame(records)
@@ -328,6 +359,8 @@ def main():
     )
     parser.add_argument("directory", nargs="?", default=".",
                         help="Obsidian vault or Markdown repository (default: current directory)")
+    parser.add_argument("--vault-root",
+                        help="Obsidian vault root (overrides positional directory and environment)")
     parser.add_argument("--yaml-type", help="Filter by YAML type")
     parser.add_argument("--channel", help="Filter by YAML channel")
     parser.add_argument("--catalog", help="Filter by YAML catalog")
@@ -341,9 +374,10 @@ def main():
                         help="Ignore cached rows and rescan changed or unchanged files")
     args = parser.parse_args()
 
-    root = Path(args.directory)
+    directory = args.vault_root or (args.directory if args.directory != "." else None)
+    root = resolve_vault_root(directory)
     if not root.is_dir():
-        parser.error(f"directory not found: {root}")
+        parser.error(f"vault root not found: {root}")
     if args.workers < 1:
         parser.error("--workers must be at least 1")
 

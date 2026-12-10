@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,7 +31,7 @@ class GetPermalinkByTypeTest(unittest.TestCase):
                 root,
                 yaml_type="post",
                 channel="abr",
-                catalog="a1234",
+                catalog="A1234B",
                 all_urls=False,
                 workers=1,
             )
@@ -73,6 +74,38 @@ class GetPermalinkByTypeTest(unittest.TestCase):
             MODULE.standardize_url("HTTPS://Example.COM/article/?utm_source=test"),
             "https://example.com/article?utm_source=test",
         )
+
+    def test_resolves_vault_relative_to_running_directory(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / ".obsidian").mkdir()
+            subdirectory = root / "notes"
+            subdirectory.mkdir()
+            previous = Path.cwd()
+            try:
+                os.chdir(subdirectory)
+                resolved = MODULE.resolve_vault_root()
+            finally:
+                os.chdir(previous)
+
+            self.assertEqual(resolved, root)
+
+    def test_cache_stores_vault_relative_file_path(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            note = root / "notes" / "post.md"
+            note.parent.mkdir()
+            note.write_text(
+                "---\n"
+                "type: Post\n"
+                "permalink: https://example.com/posts/one\n"
+                "---\n",
+                encoding="utf-8",
+            )
+
+            frame = MODULE.build_inventory(root, yaml_type="Post", workers=1)
+
+            self.assertEqual(frame.loc[0, "file"], "notes/post.md")
 
 
 if __name__ == "__main__":
