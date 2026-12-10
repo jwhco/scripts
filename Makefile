@@ -11,6 +11,7 @@ $(filter-out MarkdownTools,$(TOOLS)):
 	$(MAKE) python-requirements TOOL=$@
 
 MarkdownTools: nltk spacy
+TidyObsidian: nltk
 
 python:
 	@if [ ! -d ".venv" ]; then \
