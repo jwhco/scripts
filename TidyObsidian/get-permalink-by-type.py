@@ -12,6 +12,7 @@ Usage:
 
 import argparse
 import csv
+import hashlib
 import os
 import re
 import sys
@@ -30,7 +31,7 @@ URL_PATTERN = re.compile(r"https?://[^\s<>\]}\)\"']+", re.IGNORECASE)
 FRONT_MATTER_PATTERN = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.DOTALL)
 
 CACHE_COLUMNS = [
-    "file", "file_created", "file_modified", "last_scan",
+    "file", "file_key", "file_created", "file_modified", "last_scan",
     "type", "channel", "catalog", "title", "source",
     "url", "domain", "slug", "utm_source", "utm_medium",
     "utm_campaign", "utm_content", "utm_term", "valid",
@@ -148,6 +149,10 @@ def iso_timestamp(timestamp):
     return datetime.fromtimestamp(timestamp, timezone.utc).isoformat()
 
 
+def filename_key(filename):
+    return hashlib.sha256(str(filename).encode("utf-8")).hexdigest()
+
+
 def scan_file(path_text_stat, filters, all_urls, root):
     path, text, stat = path_text_stat
     if text is None:
@@ -193,6 +198,7 @@ def scan_file(path_text_stat, filters, all_urls, root):
         parts = extract_url_parts(url)
         records.append({
             "file": relative_path,
+            "file_key": filename_key(relative_path),
             "file_created": created,
             "file_modified": modified,
             "last_scan": last_scan,
@@ -216,15 +222,33 @@ def scan_file(path_text_stat, filters, all_urls, root):
 
 def load_cache(cache_path):
     if not cache_path.is_file():
-        return pd.DataFrame(columns=CACHE_COLUMNS)
+        frame = pd.DataFrame(columns=CACHE_COLUMNS)
+        return frame.set_index("file_key", drop=False)
     try:
         frame = pd.read_csv(cache_path)
         for column in CACHE_COLUMNS:
             if column not in frame.columns:
                 frame[column] = ""
-        return frame[CACHE_COLUMNS]
+        frame = frame[CACHE_COLUMNS]
+        frame["file_key"] = frame["file"].map(filename_key)
+        return frame.set_index("file_key", drop=False)
     except (OSError, pd.errors.ParserError, csv.Error):
-        return pd.DataFrame(columns=CACHE_COLUMNS)
+        frame = pd.DataFrame(columns=CACHE_COLUMNS)
+        return frame.set_index("file_key", drop=False)
+
+
+def cached_file_rows(cache, relative_path, source, modified):
+    try:
+        cached = cache.loc[filename_key(relative_path)]
+    except KeyError:
+        return cache.iloc[0:0]
+
+    if isinstance(cached, pd.Series):
+        cached = cached.to_frame().T
+    cached = cached[cached["source"] == source]
+    if cached.empty or set(cached["file_modified"].dropna()) != {modified}:
+        return cache.iloc[0:0]
+    return cached
 
 
 def save_cache(frame, cache_path):
@@ -279,10 +303,9 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
 
             batch = None
             if not refresh and not cache.empty:
-                cached = cache[cache["file"] == relative_path]
                 required_source = "all" if all_urls else "yaml"
-                cached = cached[cached["source"] == required_source]
-                if not cached.empty and set(cached["file_modified"].dropna()) == {modified}:
+                cached = cached_file_rows(cache, relative_path, required_source, modified)
+                if not cached.empty:
                     batch = apply_filters(cached, yaml_type, channel, catalog).to_dict("records")
 
             if batch is None:
@@ -308,10 +331,9 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
                 relative_path = str(path)
 
             if not refresh and not cache.empty:
-                cached = cache[cache["file"] == relative_path]
                 required_source = "all" if all_urls else "yaml"
-                cached = cached[cached["source"] == required_source]
-                if not cached.empty and set(cached["file_modified"].dropna()) == {modified}:
+                cached = cached_file_rows(cache, relative_path, required_source, modified)
+                if not cached.empty:
                     records.extend(cached.to_dict("records"))
                     continue
             changed_paths.add(path)

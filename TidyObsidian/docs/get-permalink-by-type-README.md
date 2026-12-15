@@ -68,7 +68,7 @@ and searches upward for the nearest directory containing `.obsidian`.
 - `--refresh`: rescan all Markdown files instead of reusing unchanged cache entries.
 - `--limit`: return at most the specified number of URL records and stop scanning once that many matching records are found. Limited runs do not update the cache, to avoid replacing the complete inventory with partial results.
 
-The script stores a CSV inventory at `.tidyobsidian/url-inventory.csv` in the vault root. Cached entries are reused until the Markdown file's modification time changes.
+The script stores a CSV inventory at `.tidyobsidian/url-inventory.csv` in the vault root. Each row includes a SHA-256 `file_key` generated from the vault-relative file path, allowing cached rows to be looked up by file while preserving the readable `file` path. Cached entries are reused until the Markdown file's modification time changes. Existing cache files without `file_key` are upgraded when loaded.
 
 
 

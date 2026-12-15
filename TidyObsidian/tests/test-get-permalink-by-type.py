@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -108,6 +109,71 @@ class GetPermalinkByTypeTest(unittest.TestCase):
             frame = MODULE.build_inventory(root, yaml_type="Post", workers=1)
 
             self.assertEqual(frame.loc[0, "file"], "notes/post.md")
+            self.assertEqual(
+                frame.loc[0, "file_key"],
+                MODULE.filename_key("notes/post.md"),
+            )
+
+    def test_cache_keys_distinguish_same_filename_in_different_directories(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            for directory, url in (
+                ("notes", "https://example.com/notes"),
+                ("drafts", "https://example.com/drafts"),
+            ):
+                path = root / directory / "post.md"
+                path.parent.mkdir()
+                path.write_text(
+                    f"---\npermalink: {url}\n---\n",
+                    encoding="utf-8",
+                )
+
+            frame = MODULE.build_inventory(root, workers=1)
+
+            self.assertEqual(len(frame["file_key"].unique()), 2)
+            self.assertEqual(
+                set(frame["file_key"]),
+                {
+                    MODULE.filename_key("notes/post.md"),
+                    MODULE.filename_key("drafts/post.md"),
+                },
+            )
+
+    def test_cache_key_is_stable_when_file_contents_are_updated(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            note = root / "post.md"
+            note.write_text(
+                "---\npermalink: https://example.com/old\n---\n",
+                encoding="utf-8",
+            )
+            initial = MODULE.build_inventory(root, workers=1)
+
+            note.write_text(
+                "---\npermalink: https://example.com/new\n---\n",
+                encoding="utf-8",
+            )
+            stat = note.stat()
+            os.utime(note, (stat.st_atime, stat.st_mtime + 10))
+            updated = MODULE.build_inventory(root, workers=1)
+
+            self.assertEqual(set(updated["url"]), {"https://example.com/new"})
+            self.assertEqual(initial.loc[0, "file_key"], updated.loc[0, "file_key"])
+
+    def test_load_cache_adds_key_to_legacy_cache(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cache_path = Path(temp_dir) / "legacy.csv"
+            MODULE.pd.DataFrame([{
+                "file": "notes/post.md",
+                "file_modified": datetime.now(timezone.utc).isoformat(),
+            }]).to_csv(cache_path, index=False)
+
+            cache = MODULE.load_cache(cache_path)
+
+            self.assertEqual(
+                cache.iloc[0]["file_key"],
+                MODULE.filename_key("notes/post.md"),
+            )
 
     def test_limit_stops_after_requested_records_without_writing_partial_cache(self):
         with tempfile.TemporaryDirectory() as temp_dir:
