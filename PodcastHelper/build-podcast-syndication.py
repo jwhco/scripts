@@ -207,15 +207,11 @@ def extract_platform_value(platform: str, permalink: str, metadata: Dict[str, ob
     return permalink if domain_matches(permalink, PLATFORM_MAP.get(platform, ("", ""))[0]) else None
 
 
-def keyword_phrase(metadata: Dict[str, object], fallback: str) -> str:
-    tags = list_value(metadata.get("tags"))
-    if tags:
-        words = []
-        for tag in tags[:3]:
-            words.extend(re.findall(r"[A-Za-z0-9]+", tag))
-        if words:
-            return " ".join(word.title() for word in words[:3])
-    title = string_value(metadata, "title") or fallback
+def keyword_phrase(metadata: Dict[str, object], path: Path) -> str:
+    match = re.match(r"^\d{12,14}\s+(.+)$", path.stem)
+    if match:
+        return match.group(1).strip()
+    title = string_value(metadata, "title") or path.stem
     words = re.findall(r"[A-Za-z0-9]+", title)
     return " ".join(word.title() for word in words[:3]) or "Podcast Episode"
 
@@ -223,7 +219,7 @@ def keyword_phrase(metadata: Dict[str, object], fallback: str) -> str:
 def zettel_filename(metadata: Dict[str, object], path: Path) -> str:
     now = datetime.now(timezone.utc)
     identifier = now.strftime("%Y%m%d%H%M")
-    base = keyword_phrase(metadata, path.stem)
+    base = keyword_phrase(metadata, path)
     return f"{identifier} {base}.md"
 
 

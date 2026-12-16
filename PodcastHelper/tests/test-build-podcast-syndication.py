@@ -14,7 +14,7 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
     def test_create_syndication_in_episode_directory(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            episode = root / "episodes" / "source.md"
+            episode = root / "episodes" / "202610260101 Value Of Manure.md"
             episode.parent.mkdir()
             episode.write_text(
                 "---\n"
@@ -51,6 +51,7 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             self.assertIn("permalink: ", target.read_text(encoding="utf-8"))
             self.assertNotIn("null", target.read_text(encoding="utf-8").lower())
             self.assertRegex(target.name, r"^\d{12} [A-Z]")
+            self.assertTrue(target.name.endswith(" Value Of Manure.md"))
 
     def test_dry_run_does_not_write(self):
         with tempfile.TemporaryDirectory() as temp_dir:
