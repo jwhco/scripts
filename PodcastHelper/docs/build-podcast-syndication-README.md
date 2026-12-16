@@ -47,6 +47,10 @@ Notes:
 ## Issues
 
 - Use some kind of index to find permalinks, rather than searching every file on local disk. The cache mechanism comes from `get-permalink-by-type.py` libraries.
+- It is possible for both a `platform` YouTube and Spreaker to have the same show notes page. 
+  - That's because Spreaker can syndicate to YouTube. Or could be the audio on a headless video.
+  - If this is the case, a modified native upload of the audio in video format to YouTube has it's own syndication sidecar.
+  - If the audio only version syndicates without modification from Spreaker to YouTube, then only one syndication sidecare for Spreaker original.
 
 ## Specifications
 
