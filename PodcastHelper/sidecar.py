@@ -16,6 +16,10 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 from urllib.request import urlopen
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from scriptlib.markdown import safe_yaml_value
 
 DEFAULT_CONCURRENT_DOWNLOADS = 2
 DEFAULT_MAX_DELAY_SECONDS = 3
@@ -172,20 +176,6 @@ def slugify_title(title: str) -> str:
     if not cleaned:
         cleaned = ['Episode']
     return ' '.join(cleaned[:3])
-
-
-def safe_yaml_value(value: Optional[str], force_unquoted: bool = False) -> str:
-    if value is None:
-        return ''
-    text = str(value).strip()
-    if text == '':
-        return ''
-    if force_unquoted:
-        return text
-    if re.search(r'[:\n\r]|^\s|\s$|["\'{}\[\],&*#?\-<>=!%@`]', text):
-        text = text.replace('"', '\\"')
-        return f'"{text}"'
-    return text
 
 
 def make_tag_lines(tag_csv: Optional[str]) -> List[str]:

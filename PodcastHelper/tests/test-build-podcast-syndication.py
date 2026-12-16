@@ -1,0 +1,96 @@
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "build-podcast-syndication.py"
+SPEC = importlib.util.spec_from_file_location("build_podcast_syndication", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class BuildPodcastSyndicationTests(unittest.TestCase):
+    def test_create_syndication_in_episode_directory(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            episode = root / "episodes" / "source.md"
+            episode.parent.mkdir()
+            episode.write_text(
+                "---\n"
+                "tags:\n"
+                "  - organic-farming\n"
+                "  - soil-health\n"
+                "  - compost\n"
+                "author: Test Author\n"
+                "date: 2026-10-26\n"
+                "type: Podcast\n"
+                "channel: PHM\n"
+                "catalog: P123\n"
+                "platform:\n"
+                "  - YouTube\n"
+                "youtube: shgRvqyAlHc\n"
+                "permalink: https://prosperityhomestead.org/episode\n"
+                "title: Value of Manure\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            podcast = MODULE.scan_markdown(episode, root)
+            target = MODULE.create_syndication(root, podcast, dry_run=False)
+
+            self.assertIsNotNone(target)
+            metadata = MODULE.load_frontmatter(target)
+            self.assertEqual(metadata["type"], "Syndication")
+            self.assertEqual(metadata["canonical"], "https://prosperityhomestead.org/episode")
+            self.assertIsNone(metadata["permalink"])
+            self.assertEqual(metadata["channel"], "PHM")
+            self.assertEqual(metadata["catalog"], "P123")
+            self.assertEqual(metadata["youtube"], "shgRvqyAlHc")
+            self.assertTrue(target.is_file())
+
+    def test_dry_run_does_not_write(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            episode = root / "source.md"
+            episode.write_text(
+                "---\n"
+                "type: Podcast\n"
+                "permalink: https://jwhco.com/episode\n"
+                "channel: FMD\n"
+                "tags:\n"
+                "  - video\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            podcast = MODULE.scan_markdown(episode, root)
+            target = MODULE.create_syndication(root, podcast, dry_run=True)
+
+            self.assertIsNotNone(target)
+            self.assertFalse(target.exists())
+
+    def test_duplicate_canonical_is_reported_by_audit(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            podcast_path = root / "podcast.md"
+            first = root / "one.md"
+            second = root / "two.md"
+            podcast_path.write_text(
+                "---\ntype: Podcast\nchannel: FMD\ncatalog: C1\n"
+                "permalink: https://jwhco.com/episode\n---\n",
+                encoding="utf-8",
+            )
+            for path in (first, second):
+                path.write_text(
+                    "---\ntype: Syndication\nchannel: FMD\ncatalog: C1\n"
+                    "canonical: https://jwhco.com/episode\n---\n",
+                    encoding="utf-8",
+                )
+            documents = MODULE.scan_documents(root, workers=1)
+
+            exit_code = MODULE.audit(root, documents, None, None, None)
+
+            self.assertEqual(exit_code, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -21,4 +21,8 @@ metadata: index.csv
 ### Function `convert` checks {FILENAME}.md sidecar files for YAML front matter `convert: true` to extract audio from video via ffmpeg. Saving in same directory as original as `.wav` file.
 convert: *.md
 
+### Function `syndication` builds or audits one-to-one Podcast and Syndication sidecars.
+syndication:
+	@python3 build-podcast-syndication.py --vault-root "$$PWD" $(ARGS)
+
 

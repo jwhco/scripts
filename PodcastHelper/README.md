@@ -44,6 +44,7 @@ Roadmap:
 - `sidecar.py`
 - `inventory.py`
 - `extract-media-filename.py`
+- `build-podcast-syndication.py`
 
 
 ## Usage

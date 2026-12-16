@@ -13,7 +13,6 @@ Usage:
 import argparse
 import csv
 import hashlib
-import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -22,13 +21,18 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit, urlunsplit
 
 import pandas as pd
-import yaml
+from scriptlib.markdown import (
+    find_markdown_files,
+    parse_yaml_front_matter,
+    resolve_vault_root,
+    standardize_url,
+)
 
 
 CACHE_DIRNAME = ".tidyobsidian"
 CACHE_FILENAME = "url-inventory.csv"
 URL_PATTERN = re.compile(r"https?://[^\s<>\]}\)\"']+", re.IGNORECASE)
-FRONT_MATTER_PATTERN = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.DOTALL)
+FRONT_MATTER_PATTERN = None
 
 CACHE_COLUMNS = [
     "file", "file_key", "file_created", "file_modified", "last_scan",
@@ -36,23 +40,6 @@ CACHE_COLUMNS = [
     "url", "domain", "slug", "utm_source", "utm_medium",
     "utm_campaign", "utm_content", "utm_term", "valid",
 ]
-
-
-def parse_yaml_front_matter(text):
-    match = FRONT_MATTER_PATTERN.match(text)
-    if not match:
-        return {}, text
-
-    try:
-        metadata = yaml.safe_load(match.group(1))
-    except yaml.YAMLError:
-        return {}, text
-
-    if not isinstance(metadata, dict):
-        return {}, text
-
-    body = text[match.end():]
-    return metadata, body
 
 
 def normalize_metadata_value(value):
@@ -80,33 +67,6 @@ def metadata_matches(metadata, yaml_type=None, channel=None, catalog=None):
     return True
 
 
-def clean_url(raw_url):
-    return raw_url.rstrip(".,;:")
-
-
-def standardize_url(raw_url):
-    url = clean_url(str(raw_url).strip())
-    if not url:
-        return None
-
-    parsed = urlsplit(url)
-    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
-        return None
-
-    scheme = parsed.scheme.lower()
-    hostname = parsed.hostname.lower() if parsed.hostname else parsed.netloc.lower()
-    if parsed.port:
-        netloc = f"{hostname}:{parsed.port}"
-    else:
-        netloc = hostname
-
-    path = parsed.path or ""
-    if path != "/":
-        path = path.rstrip("/")
-
-    return urlunsplit((scheme, netloc, path, parsed.query, ""))
-
-
 def extract_url_parts(url):
     parsed = urlsplit(url)
     path_parts = [part for part in parsed.path.split("/") if part]
@@ -131,18 +91,6 @@ def read_markdown(path):
         return path, text, stat
     except (OSError, UnicodeDecodeError):
         return path, None, None
-
-
-def find_markdown_files(root):
-    for directory, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(
-            name for name in dirnames
-            if not name.startswith(".")
-        )
-        for filename in sorted(filenames):
-            if filename.startswith(".") or not filename.lower().endswith(".md"):
-                continue
-            yield Path(directory) / filename
 
 
 def iso_timestamp(timestamp):
@@ -254,22 +202,6 @@ def cached_file_rows(cache, relative_path, source, modified):
 def save_cache(frame, cache_path):
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     frame.to_csv(cache_path, index=False, columns=CACHE_COLUMNS)
-
-
-def resolve_vault_root(directory=None):
-    """Resolve the vault root from an explicit path or the current working directory."""
-    if directory:
-        return Path(directory).expanduser().resolve()
-
-    configured_root = os.environ.get("OBSIDIAN_VAULT")
-    if configured_root:
-        return Path(configured_root).expanduser().resolve()
-
-    current = Path.cwd().resolve()
-    for candidate in (current, *current.parents):
-        if (candidate / ".obsidian").is_dir():
-            return candidate
-    return current
 
 
 def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=False,
