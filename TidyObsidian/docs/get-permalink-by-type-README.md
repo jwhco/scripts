@@ -78,6 +78,10 @@ The script stores a CSV inventory at `.tidyobsidian/url-inventory.csv` in the va
   - Run the script against an Obsidian vault to produce a plain text list of URLs.
   
 
+- User is checking on podcast syndication to determine completeness of contextual mapping. `python3 TidyObsidian/get-permalink-by-type.py --yaml-type Syndication --workers 4`
+  - Updates the cache index, before doing a promotion. 
+  - Use the `--workers` tag to make it go faster.
+
 
   
 > Copyright 2026 [JWH Consolidated LLC](https://www.jwhco.com/?utm_source=repository&utm_medium=github.com&utm_content=permalink-by-type) All rights reserved.

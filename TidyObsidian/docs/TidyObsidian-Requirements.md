@@ -13,6 +13,8 @@
 
 ## Requirements
 
+- A central configuration file for the `TidyObsidian` to maintain tables for `channel` and domain relationships. As well as `platform` to common name and domain relationships.
+
 ## Stakeholders
 
 - Subject-matter expert,
