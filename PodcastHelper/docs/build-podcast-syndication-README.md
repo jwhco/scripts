@@ -204,3 +204,13 @@ title: How To Handle The Hiring Interview
 - The `platform` in all cases represent the third-party platform where media is hosted. When `type: Podcast` there will be fewer, when `type: Syndication` there will be many.
   - Each `platform` is known, such as Spreaker, Rumble, BitChute, Apple Podcast, Audible, and so on.
 - `canonical` represents the primary original source of a show notes when in `type: Syndication` and referenced as `permalink` when in `type: Podcast` sidecar.
+
+
+## User Story
+
+- User wants to update syndication sidecar markdown for the "ABR" channel for podcass hosted at "Spreaker", just 100 episodes. `python3 ../scripts/PodcastHelper/build-podcast-syndication.py --platform Spreaker --limit 100 --channel ABR`
+  - This will only look at podcast episodes for the "PHM" podcast, on the platform "Spreaker", only scanning 100 podcast sidecars.
+  - If the total inventory of podcast sidecars is 1000, the first 100 with this criteria will be scanned. Due to formatting less than 100 might get produced.
+  - It is possible that no syndication sidecars are produced because they may already exist. The same time will be taken doing the scanning.
+
+/EOF/
