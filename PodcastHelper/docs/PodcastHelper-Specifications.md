@@ -3,6 +3,9 @@
 ## Functional
 
 - Scripts help inventory, find, and track syndication of podcast episodes. This includes building sidecar files necessary to track episode metadata.
+- There will be a sidecar for the original "Podcast" episode, "Syndication", and "Transcript", where one podcast episode has the others.
+  - These map together to provide a complete picture of the podcast episode.
+  - Together they are the source of any show notes or episode promotion.
 
 ### Procedural
 
