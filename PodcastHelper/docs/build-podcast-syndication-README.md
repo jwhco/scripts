@@ -127,7 +127,7 @@ Notes:
   - Provide a table in the script to maintain the parity between `channel` and `permalink` domains.
 
 
-- Filenames of any created `type: Syndication` files will include the zettelkasten unique identifier plus keyword phrase.
+- Filenames of any created `type: Syndication` files will include the zettelkasten unique identifier plus keyword phrase. Assign right before write, only writing one file at a time.
   - Create the zettelkasten unique identifier of `YYYYMMDDhhmm` or `YYYYMMDDnnnn` to prevent duplicates.
   - Carry over the three work keyword phrase from the `type: Podcast` sidecar.
   - No need to create a `type: Syndication` sidecar if one already exists no matter what name it may have.

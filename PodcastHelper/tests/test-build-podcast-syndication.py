@@ -73,6 +73,31 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             self.assertIsNotNone(target)
             self.assertFalse(target.exists())
 
+    def test_filename_key_is_selected_at_write_time(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            episode = root / "202610260101 Value Of Manure.md"
+            episode.write_text(
+                "---\n"
+                "type: Podcast\n"
+                "permalink: https://jwhco.com/episode\n"
+                "channel: FMD\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            podcast = MODULE.scan_markdown(episode, root)
+
+            first = MODULE.create_syndication(root, podcast, dry_run=False)
+            second = MODULE.create_syndication(root, podcast, dry_run=False)
+
+            self.assertRegex(first.name, r"^\d{12} ")
+            self.assertRegex(second.name, r"^\d{12} ")
+            self.assertNotEqual(first.name[:12], second.name[:12])
+            self.assertEqual(first.name[:8], second.name[:8])
+            self.assertEqual(int(second.name[8:12]), int(first.name[8:12]) + 1)
+            self.assertEqual(first.name[13:], "Value Of Manure.md")
+            self.assertEqual(second.name[13:], "Value Of Manure.md")
+
     def test_duplicate_canonical_is_reported_by_audit(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

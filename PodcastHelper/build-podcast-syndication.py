@@ -216,11 +216,38 @@ def keyword_phrase(metadata: Dict[str, object], path: Path) -> str:
     return " ".join(word.title() for word in words[:3]) or "Podcast Episode"
 
 
-def zettel_filename(metadata: Dict[str, object], path: Path) -> str:
-    now = datetime.now(timezone.utc)
-    identifier = now.strftime("%Y%m%d%H%M")
+def zettel_filename(metadata: Dict[str, object], path: Path, identifier: Optional[str] = None) -> str:
+    if identifier is None:
+        identifier = datetime.now(timezone.utc).strftime("%Y%m%d") + "0001"
     base = keyword_phrase(metadata, path)
     return f"{identifier} {base}.md"
+
+
+def unique_syndication_target(
+    root: Path,
+    target_dir: Path,
+    metadata: Dict[str, object],
+    podcast_path: Path,
+) -> Path:
+    date_prefix = datetime.now(timezone.utc).strftime("%Y%m%d")
+    sequence = 1
+    for path in find_markdown_files(root):
+        match = re.match(rf"^({date_prefix})(\d{{4}})\s+", path.stem)
+        if match:
+            sequence = max(sequence, int(match.group(2)) + 1)
+
+    if sequence > 9999:
+        raise RuntimeError(f"No Zettelkasten sequence remains for {date_prefix}")
+
+    while True:
+        identifier = f"{date_prefix}{sequence:04d}"
+        filename = zettel_filename(metadata, podcast_path, identifier)
+        target = target_dir / filename
+        if not target.exists():
+            return target
+        sequence += 1
+        if sequence > 9999:
+            raise RuntimeError(f"No Zettelkasten sequence remains for {date_prefix}")
 
 
 def frontmatter_yaml(metadata: Dict[str, object]) -> str:
@@ -346,18 +373,23 @@ def create_syndication(root: Path, podcast: Dict[str, object], dry_run: bool) ->
         if value:
             metadata[mapping[1]] = value
 
-    filename = zettel_filename(source, podcast["path"])
     target_dir = podcast["path"].parent
-    target = target_dir / filename
-    suffix = 1
-    while target.exists():
-        target = target_dir / f"{Path(filename).stem} {suffix}.md"
-        suffix += 1
-
     if dry_run:
+        target = unique_syndication_target(root, target_dir, source, podcast["path"])
         print(target)
-    else:
-        target.write_text(frontmatter_yaml(metadata) + "\n", encoding="utf-8")
+        return target
+
+    content = frontmatter_yaml(metadata) + "\n"
+    while True:
+        target = unique_syndication_target(root, target_dir, source, podcast["path"])
+        identifier = target.name[:12]
+        target = target_dir / zettel_filename(source, podcast["path"], identifier)
+        try:
+            with target.open("x", encoding="utf-8") as handle:
+                handle.write(content)
+            break
+        except FileExistsError:
+            continue
     return target
 
 
