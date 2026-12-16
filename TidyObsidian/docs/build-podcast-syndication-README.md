@@ -25,8 +25,13 @@ Where:
 - `--channel` limits processing to sidecars `type: Podcast` with channel as value indicated in YAML front matter.
 - `--limit` only processes that number of `type: Podcast` looking for matching `type: Syndication`. So reach in that amount, then process.
 - `--yaml-type` determines if script is looking at `type: Podcast` or `type: Syndication` scripts. If no `--audit` then list out related `permalink` YAML front matter value.
-- `--platform` looks specifically at a single platform mention in `type: Podcast` to make sure `type: Syndication` exists. If used with `--dry-run` then it reports filenames with full path sutible for clicking in VsCode terminal.
+- `--platform` looks specifically at a single platform mention in `type: Podcast` to make sure `type: Syndication` exists. 
+  - The platform name will narrow the scope of reads on `type: Podcast` episode sidecars. Everything else processes the same.
+  - If used with `--dry-run` then it reports filenames with full path sutible for clicking in VsCode terminal.
 - `--audit` modifier is making sure there is one syndication sidecar for every podcast episode, that the `canonical` in the `type: Syndication` matches the `permalink` in the `type: Podcast`, and that `channel` + `catalog` values match between two sidecars.
+- `--dry-run` means don't write anything to disk. Present a simple report to the standard out. List at minimum `type: Podcast` `permalink` missing a syndication sidecar.
+
+Notes:
 
 - After determining if in the Obsidian root, or some other repo of markdown files, use multiple processors to finish work quickly.
   - Use multiple processors for reading, assemble tables in memory using *pandas* then write in a single stream. 
@@ -94,6 +99,7 @@ Where:
   - Make sure this cache is always updated the same way for all scripts in this tool set that might use it. 
   - Include a `--dry-run` command line argument to see what might be changed. Combine with `--limit n` to do a small test to see a few results.
   - The `--refresh` command line option only updates fields that are blank. If the field already has a value, but it is different, then report "Field contains value conflict."
+  - Read the cache on load, use it to determine what needs to be found on disk. Write new information from cache on completion.
 
 - When updating `type: Syndication` pull from YAML front matter values `channel`, `catalog`, `platform`, and `tags` for consistent mapping.
 - If "Spreaker" then domain will contain `spreaker.com`, where `Apple Podcast` will contain domain `podcasts.apple.com` with YAML variable `applepodcast:` with URL as value.
