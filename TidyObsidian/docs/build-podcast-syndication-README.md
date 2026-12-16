@@ -4,6 +4,7 @@
 
 - Transform `type: Podcast` markdown sidecar content into `type: Syndication` files with YAML front matter. Extacting from the original as much detail to reduce manual editing.
 - Be able to refresh existing `type: Syndication` for matching `permalink:` to centralize map for future analysis and auditing of show notes.
+  - There will be one `type: Syndication` sidecar per original `type: Podcast` episode sidecar. 
 - Show notes are critical to provide a map of content for audio and video podcast episodes. As well as to highlight key points, map Named Entity Recognition (NER) for overall topical context of episodes. 
   - The NER mapping is in the public representation of episodes both in podcast description and show note landing page. 
   - Syndication sidecar points to where these descriptions might exist. As well as podcast episode syndication locations to reference from the show notes.
@@ -18,8 +19,18 @@ From the Obsidian vault root:
 python3 TidyObsidian/build-podcast-syndication.py --catalog {CATALOG} --channel {CHANNEL} --limit {LIMIT}
 ```
 
+
+Where:
+- `--catalog` limits processing to sidecars `type: Podcast` with the catalog value indicated in YAML front matter.
+- `--channel` limits processing to sidecars `type: Podcast` with channel as value indicated in YAML front matter.
+- `--limit` only processes that number of `type: Podcast` looking for matching `type: Syndication`. So reach in that amount, then process.
+- `--yaml-type` determines if script is looking at `type: Podcast` or `type: Syndication` scripts. If no `--audit` then list out related `permalink` YAML front matter value.
+- `--platform` looks specifically at a single platform mention in `type: Podcast` to make sure `type: Syndication` exists. If used with `--dry-run` then it reports filenames with full path sutible for clicking in VsCode terminal.
+- `--audit` modifier is making sure there is one syndication sidecar for every podcast episode, that the `canonical` in the `type: Syndication` matches the `permalink` in the `type: Podcast`, and that `channel` + `catalog` values match between two sidecars.
+
 - After determining if in the Obsidian root, or some other repo of markdown files, use multiple processors to finish work quickly.
   - Use multiple processors for reading, assemble tables in memory using *pandas* then write in a single stream. 
+    - Write in batch rather than parallel.
   - Workers are dividing up the analysis after reading in files or cache to determine YAML front matter.
   - Use a means of queing for writes, building a few sidecars at a time, then writing them as to be memory aware.
   - Avoid duplicate creation, partial updates, and writing too many files at one time. Write in the same folder where the `type: Podcast` sidecar was found.
@@ -48,10 +59,14 @@ python3 TidyObsidian/build-podcast-syndication.py --catalog {CATALOG} --channel 
 - No network access is required. Assuming URLs in fields are accureate, not scanning remote pages to check for good link or certain text.
   - No need to rate limit because the URL will be treated like text and not used to access any networking.
 
+
+- There will be ONE syndication sidecar per every podcast episode. A single unique podcast episode is represented by a `type: Podcast` sidecar `permalink` defined in the YAML front matter.
+
 ## Requirements
 
 - Every podcast has a sidecar markdown file capturing metadata about the episode. 
-  - The YAML front matter `type: Podcast` represents the episode publication, descriptions, and keywords. It will not have a `canonical` value.
+  - The YAML front matter `type: Podcast` represents the episode publication, descriptions, and keywords. 
+    - It will not have a `canonical` value as the original location URL is in the `permalink` YAML value.
   - The YAML front matter `type: Syndication` represents all the places that original podcast is also presented.
   - It is possible the `permalink` representing a show location in the `type: Podcast` sidecar may exist in other types of documents.
   - It is possible for the `permalink` in the `type: Syndication` to exist in other types of documents, but won't be the same as the `canonical` URL.
@@ -60,6 +75,7 @@ python3 TidyObsidian/build-podcast-syndication.py --catalog {CATALOG} --channel 
 - If script has an `--update` or `--refresh` function, then library script interactions for the cache file at `.tidyobsidien/url-inventory.csv` located in the root of the Obsidian vault.
   - Make sure this cache is always updated the same way for all scripts in this tool set that might use it. 
   - Include a `--dry-run` command line argument to see what might be changed. Combine with `--limit n` to do a small test to see a few results.
+  - The `--refresh` command line option only updates fields that are blank. If the field already has a value, but it is different, then report "Field contains value conflict."
 
 - When updating `type: Syndication` pull from YAML front matter values `channel`, `catalog`, `platform`, and `tags` for consistent mapping.
 - If "Spreaker" then domain will contain `spreaker.com`, where `Apple Podcast` will contain domain `podcasts.apple.com` with YAML variable `applepodcast:` with URL as value.
@@ -74,7 +90,7 @@ python3 TidyObsidian/build-podcast-syndication.py --catalog {CATALOG} --channel 
   - Still have the ability to find on disk additional permalinks according to the `--yaml-type` command line argument.
 - Must be able to refresh existing `type: Syndication` materials or at least identify which ones are out of date. 
 - use of parallel scanning when reading materials, updating mapping, or disk intense work. use multiprocessing when ever possible.
-- use of some kind of hash table to prevent duplicate syndication sidecars, or the same `canonical` representing show notes in multiple syndication maps.
+- Use of some kind of hash table to prevent duplicate syndication sidecars, or the same `canonical` representing the original podcast epsidoe (but only in a single syndication map.)
 - There will be a `type: Syndication` for every `type: Podcast` episode. Be able to audit this parity without modifying disk, pointing out what is missing by count and list with `--audit` command line argument.
 - The YouTube syndication is indicated with a `youtube: {SLUG}` in YAML front matter across `type: Podcast` sidecars. 
 - There are podcast sidecars that represent syndicated content, so `--platform Spreaker` command line will identify which `platform` in `type: Podcast` and place it in  `canonical` in the `type: Syndication` episode sidecar.
