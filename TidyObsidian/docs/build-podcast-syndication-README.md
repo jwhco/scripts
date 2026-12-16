@@ -46,7 +46,13 @@ Where:
 ## Specifications
 
 - Maintain the parity between different types YAML front matter elements in sidecars, as well as identify errors in relationships.
-  - For example, if the `channel: ABR` doesn't have a matching domain `adbriefing.co.uk` in the `permalink` for a `type: Syndication` sidecar, then there is an error.
+  - For example, if the `channel: ABR` doesn't have a matching domain `adbriefing.co.uk` in the `permalink` for a `type: Syndication` sidecar, then there is an error. The field could be blank, then no error.
+    - `channel`, `domain`
+    - ISR, `insidestrategicrelations.com`
+    - SWS, `sustainablewealthsecrets.com`
+    - PHM, `prosperityhomestead.org`
+    - CEP, `commercialelectricalprofits.com`
+    - FMD, `jwhco.com`
 - Reporting of errors is to standard error, simple single line string that facilitates making a correction. Standard errors may include:
   - "Channel domain mismatch."
   - "No link for identified platform."
@@ -62,6 +68,17 @@ Where:
 
 - There will be ONE syndication sidecar per every podcast episode. A single unique podcast episode is represented by a `type: Podcast` sidecar `permalink` defined in the YAML front matter.
 
+- Find a `type: Podcast` sidecar, pull `permalink` from YAML front matter, then use that `permalink` to find a `type: Syndication` file containing the value string.
+  - These two sidecar markdown files are a pair. If more than one `type: Syndication` is found, then error "Duplicate syndication sidecar."
+  - The `type: Podcast` `permalink` will be `type: Syndication` `canonical` in a complete set representing episode original and third-party syndication locations.
+  - The `type: Syndication` `permalink` will need to be manually determined. Leave blank in the created file. That would have to be determined by a human operator.
+  - The cache file may already include the `type: Podcast` YAML front matter necessary to find and populate `type: Syndication` sidecars.
+
+- Because each `platform` has it's own YAML value in the `type: Syndication` sidecar, there will NOT be multiple third-party domains in a single pointer to third-party hosting.
+  - These domains will match on the YAML labels for platforms, then be checked in the URL they contain.
+  - These domain and platform checks prevent shortened links, or obviously broken links from existing.
+  - If there is no match, then print an error, "Domain and Platform mismatch."
+
 ## Requirements
 
 - Every podcast has a sidecar markdown file capturing metadata about the episode. 
@@ -71,6 +88,7 @@ Where:
   - It is possible the `permalink` representing a show location in the `type: Podcast` sidecar may exist in other types of documents.
   - It is possible for the `permalink` in the `type: Syndication` to exist in other types of documents, but won't be the same as the `canonical` URL.
   - Running the command `build-podcast-syndication.py --platform Spreaker` then it will look for `type: Podcast` documents with the `platform: Spreaker` and thereby the `permalink` domain is going to include `spreaker.com` for it to be correct. Anything else is a type match error.
+    - The `type: Podcast` with `platform` containing "Spreaker" is the source for `permalink` to do the `type: Syndication` match.
 
 - If script has an `--update` or `--refresh` function, then library script interactions for the cache file at `.tidyobsidien/url-inventory.csv` located in the root of the Obsidian vault.
   - Make sure this cache is always updated the same way for all scripts in this tool set that might use it. 
@@ -135,7 +153,9 @@ channel: PHM
 
 Where:
 
-- `date` represents date of creation,
+- `date` represents date of sidecar creation.
+- `author`, `tags`, `channel`, and `catalog` are carried over from the `type: Podcast` sidecar.
+- `status: S1-Draft` and `workflow: Pending` are defaults for files created, yet not changed on refreshes.
 
 
 The syndication file represents where an original podcast episode may already be presented on third-party websites. 
@@ -144,6 +164,7 @@ For example, `platform: YouTube` content syndicates to Rumble and Bitchute. The 
 
 ### YAML Front Matter (Podcast)
 
+Script will READ the `type: Podcast` YAML front matter here for reference. Not all values will be used by this script, but this is typically what it will look like.
 
 ```yaml
 tags:
