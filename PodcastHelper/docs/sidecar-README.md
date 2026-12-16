@@ -3,6 +3,7 @@
 ## Use Case
 
 - To collect information from an RSS feed to create markdown sidecar representing the episode. Also support maintaining accurate episode information.
+- There are different kinds of sidecars, including `type: Podcast`, `type: Syndication`, and `type: Webinar` which represents original media.
 
 ## Requirements
 

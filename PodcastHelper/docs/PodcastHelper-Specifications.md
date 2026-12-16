@@ -2,6 +2,8 @@
 
 ## Functional
 
+- Scripts help inventory, find, and track syndication of podcast episodes. This includes building sidecar files necessary to track episode metadata.
+
 ### Procedural
 
 1. Find podcast-length media files,

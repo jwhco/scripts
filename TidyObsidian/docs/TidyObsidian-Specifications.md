@@ -4,6 +4,7 @@
 
 - Tools specific for Markdown in Obsidian, Zettlr, FOAM, and LogSeq. Focus on compatibility.
 
+
 ### Procedural
 
 - When reducing duplicate content, start with low-hanging fruit like duplicate file names. Then do block level checks for duplicate content. Repair as much as possible, then when blocks are finished running fix that.

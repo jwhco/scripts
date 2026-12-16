@@ -16,7 +16,7 @@
 From the Obsidian vault root:
 
 ```bash
-python3 TidyObsidian/build-podcast-syndication.py --catalog {CATALOG} --channel {CHANNEL} --limit {LIMIT}
+python3 build-podcast-syndication.py --catalog {CATALOG} --channel {CHANNEL} --limit {LIMIT}
 ```
 
 
