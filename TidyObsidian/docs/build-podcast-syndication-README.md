@@ -5,6 +5,9 @@
 - Transform `type: Podcast` markdown sidecar content into `type: Syndication` files with YAML front matter. Extacting from the original as much detail to reduce manual editing.
 - Be able to refresh existing `type: Syndication` for matching `permalink:` to centralize map for future analysis and auditing of show notes.
 - Show notes are critical to provide a map of content for audio and video podcast episodes. As well as to highlight key points, map Named Entity Recognition (NER) for overall topical context of episodes. 
+  - The NER mapping is in the public representation of episodes both in podcast description and show note landing page. 
+  - Syndication sidecar points to where these descriptions might exist. As well as podcast episode syndication locations to reference from the show notes.
+  - Descriptions are not part of the YAML front matter and beyond the scope of this script. This script is about URL related pointers to platforms where this text may exist.
 - Be able to determine which podcast episodes are syndicated where on third-party platforms. I'll be able to determine to determine which podcasts that are missing show notes.
 
 ## Usage
@@ -15,7 +18,11 @@ From the Obsidian vault root:
 python3 TidyObsidian/build-podcast-syndication.py --catalog {CATALOG} --channel {CHANNEL} --limit {LIMIT}
 ```
 
-After determining if in the Obsidian root, or some other repo of markdown files, use multiple processors to finish work quickly.
+- After determining if in the Obsidian root, or some other repo of markdown files, use multiple processors to finish work quickly.
+  - Use multiple processors for reading, assemble tables in memory using *pandas* then write in a single stream. 
+  - Workers are dividing up the analysis after reading in files or cache to determine YAML front matter.
+  - Use a means of queing for writes, building a few sidecars at a time, then writing them as to be memory aware.
+  - Avoid duplicate creation, partial updates, and writing too many files at one time. Write in the same folder where the `type: Podcast` sidecar was found.
 
 - Scan all documents with the YAML front matter `type: Podcast` as well as `type: Syndication` to build index on key `permalink:` to file in blanks.
 - The `platform:` in `type: Podcast` will determine primary hosting locations. Any mention of known podcast syndication locations in URLs will highlight possible syndication.
@@ -25,28 +32,127 @@ After determining if in the Obsidian root, or some other repo of markdown files,
 
 - Use some kind of index to find permalinks, rather than searching every file on local disk. The cache mechanism comes from `get-permalink-by-type.py` libraries.
 
+## Specifications
+
+- Maintain the parity between different types YAML front matter elements in sidecars, as well as identify errors in relationships.
+  - For example, if the `channel: ABR` doesn't have a matching domain `adbriefing.co.uk` in the `permalink` for a `type: Syndication` sidecar, then there is an error.
+- Reporting of errors is to standard error, simple single line string that facilitates making a correction. Standard errors may include:
+  - "Channel domain mismatch."
+  - "No link for identified platform."
+  - "Missing permalink or canonical."
+- When refreshing YAML front matter in `type: Syndication` sidecar markdown, do not overwrite existing values that may have been manually edited. 
+  - Only fill in the blanks. 
+  - Idenify any conflicts.
+
+
+- No network access is required. Assuming URLs in fields are accureate, not scanning remote pages to check for good link or certain text.
+  - No need to rate limit because the URL will be treated like text and not used to access any networking.
 
 ## Requirements
+
+- Every podcast has a sidecar markdown file capturing metadata about the episode. 
+  - The YAML front matter `type: Podcast` represents the episode publication, descriptions, and keywords. It will not have a `canonical` value.
+  - The YAML front matter `type: Syndication` represents all the places that original podcast is also presented.
+  - It is possible the `permalink` representing a show location in the `type: Podcast` sidecar may exist in other types of documents.
+  - It is possible for the `permalink` in the `type: Syndication` to exist in other types of documents, but won't be the same as the `canonical` URL.
+  - Running the command `build-podcast-syndication.py --platform Spreaker` then it will look for `type: Podcast` documents with the `platform: Spreaker` and thereby the `permalink` domain is going to include `spreaker.com` for it to be correct. Anything else is a type match error.
+
+- If script has an `--update` or `--refresh` function, then library script interactions for the cache file at `.tidyobsidien/url-inventory.csv` located in the root of the Obsidian vault.
+  - Make sure this cache is always updated the same way for all scripts in this tool set that might use it. 
+  - Include a `--dry-run` command line argument to see what might be changed. Combine with `--limit n` to do a small test to see a few results.
 
 - When updating `type: Syndication` pull from YAML front matter values `channel`, `catalog`, `platform`, and `tags` for consistent mapping.
 - If "Spreaker" then domain will contain `spreaker.com`, where `Apple Podcast` will contain domain `podcasts.apple.com` with YAML variable `applepodcast:` with URL as value.
   - Have a table in the front of script to track label relationships according to platforms.
+    - `platform`, `domain`, `yaml`
+    - Rumble, `rumble.com`, `rumble:`
+    - Spotify, `spotify.com`, `spotify:`
+    - Odysee, `odysee.com`, `odysee:`
+    - Podcast Addict, `podcastaddict.com`, `podcastaddict:`
   - Make this easy to update by the users so the script can stay up to date as podcast syndication changes.
 - Use the `.tidyobsidian/url-inventory.csv` cache when possible to find documents that may contain details necessary to create `type: Syndication` sidecar documents.
   - Still have the ability to find on disk additional permalinks according to the `--yaml-type` command line argument.
 - Must be able to refresh existing `type: Syndication` materials or at least identify which ones are out of date. 
 - use of parallel scanning when reading materials, updating mapping, or disk intense work. use multiprocessing when ever possible.
-- use of some kind of hash table to prevent dupliate syndication sidecars, or the same `canonical` representing show notes in multiple syndication maps.
-- There will be a `type: Syndication` for every `type: Prodcast` episode. Be able to audit this parity without modifying disk, pointing out what is missing by count and list with `--audit` command line argument.
+- use of some kind of hash table to prevent duplicate syndication sidecars, or the same `canonical` representing show notes in multiple syndication maps.
+- There will be a `type: Syndication` for every `type: Podcast` episode. Be able to audit this parity without modifying disk, pointing out what is missing by count and list with `--audit` command line argument.
 - The YouTube syndication is indicated with a `youtube: {SLUG}` in YAML front matter across `type: Podcast` sidecars. 
-- There are podcast sidecars that represent syndicated content, so `--platform Spreaker` command line will identify which platform in canonical.
+- There are podcast sidecars that represent syndicated content, so `--platform Spreaker` command line will identify which `platform` in `type: Podcast` and place it in  `canonical` in the `type: Syndication` episode sidecar.
 
 - The primary `permalink` location for the `type: Syndication` will be in parity with `channel: ABR` and domain `adbriefing.co.uk` and so on.
   - Provide a table in the script to maintain the parity between `channel` and `permalink` domains.
 
+
+- Filenames of any created `type: Syndication` files will include the zettelkasten unique identifier plus keyword phrase.
+  - Create the zettelkasten unique identifier of `YYYYMMDDhhmm` or `YYYYMMDDnnnn` to prevent duplicates.
+  - Carry over the three work keyword phrase from the `type: Podcast` sidecar.
+  - No need to create a `type: Syndication` sidecar if one already exists no matter what name it may have.
+  - Find the existing `type: Syndication` files by looking at front matter for markdown that matches the `permalink` identified in a `type: Podcast` sidecar.
+
+
+
+
+### YAML Front Matter (Syndication)
+
+The following is an example of the YAML front matter for a syndication related markdown sidecar. The `tags` come from the `type: Podcast` original.
+
+
+```yaml
+tags:
+  - organic-farming
+  - organic-waste
+  - animal-manure
+author: Justin Hitt
+date: 2026-10-26
+type: Syndication
+platform:
+  - YouTube
+  - Rumble
+youtube: shgRvqyAlHc
+canonical: https://youtu.be/shgRvqyAlHc
+rumble: https://rumble.com/v111boe-the-value-of-manure-on-small-farms-for-organic-gardening.html
+permalink: 
+status: S1-Draft
+workflow: Pending
+channel: PHM
+```
+
+Where:
+
+- `date` represents date of creation,
+
+
+The syndication file represents where an original podcast episode may already be presented on third-party websites. 
+
+For example, `platform: YouTube` content syndicates to Rumble and Bitchute. The syndication sidecare YAML front matter will capture this relationship.
+
+### YAML Front Matter (Podcast)
+
+
+```yaml
+tags:
+    - copywriting-tips
+    - discovery-call
+author: Justin Hitt
+date: 2023-09-28
+created:
+published:
+updated:
+
+type: Podcast
+channel: ABR
+catalog:
+platform: Spreaker
+episode:
+duration: 18:55
+permalink: https://www.adbriefing.co.uk/how-freelance-copywriters-handle-the-hiring-interview/
+download: https://api.spreaker.com/download/episode/56980702/how_to_handle_the_hiring_interview.mp3
+title: How To Handle The Hiring Interview
+```
+
 ### YAML Definitions
 
-- `permalink`, when `type: Postcast` represents where the podcast episode was published.
+- `permalink`, when `type: Podcast` represents where the podcast episode was published.
 - `permalink` when `type: Syndication` represents the show notes location, and `canonical` where the podcast episode was originally published.
 - The `platform` in all cases represent the third-party platform where media is hosted. When `type: Podcast` there will be fewer, when `type: Syndication` there will be many.
   - Each `platform` is known, such as Spreaker, Rumble, BitChute, Apple Podcast, Audible, and so on.
