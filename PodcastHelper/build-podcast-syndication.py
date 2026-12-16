@@ -214,22 +214,51 @@ def keyword_phrase(metadata: Dict[str, object], fallback: str) -> str:
         for tag in tags[:3]:
             words.extend(re.findall(r"[A-Za-z0-9]+", tag))
         if words:
-            return "-".join(word.lower() for word in words[:3])
+            return " ".join(word.title() for word in words[:3])
     title = string_value(metadata, "title") or fallback
     words = re.findall(r"[A-Za-z0-9]+", title)
-    return "-".join(word.lower() for word in words[:3]) or "podcast-episode"
+    return " ".join(word.title() for word in words[:3]) or "Podcast Episode"
 
 
 def zettel_filename(metadata: Dict[str, object], path: Path) -> str:
     now = datetime.now(timezone.utc)
     identifier = now.strftime("%Y%m%d%H%M")
     base = keyword_phrase(metadata, path.stem)
-    return f"{identifier}-{base}.md"
+    return f"{identifier} {base}.md"
 
 
 def frontmatter_yaml(metadata: Dict[str, object]) -> str:
-    text = yaml.safe_dump(metadata, sort_keys=False, allow_unicode=False)
-    return "---\n" + text.rstrip() + "\n---\n"
+    lines = ["tags:"]
+    tags = list_value(metadata.get("tags"))
+    if tags:
+        lines.extend(f"  - {tag}" for tag in tags)
+
+    lines.append(f"author: {metadata.get('author') or ''}")
+    lines.append(f"date: {metadata.get('date') or ''}")
+    lines.append(f"type: {metadata.get('type') or ''}")
+    platforms = list_value(metadata.get("platform"))
+    if platforms:
+        lines.append("platform:")
+        lines.extend(f"  - {platform}" for platform in platforms)
+    else:
+        lines.append("platform:")
+
+    ordered_platform_keys = (
+        "youtube", "spreaker", "rumble", "spotify", "odysee",
+        "podcastaddict", "applepodcast", "bitchute", "audible", "zoomclips",
+    )
+    for key in ordered_platform_keys:
+        if key in metadata:
+            value = metadata[key]
+            lines.append(f"{key}: {'' if value is None else value}")
+
+    lines.append(f"canonical: {metadata.get('canonical') or ''}")
+    lines.append(f"permalink: {metadata.get('permalink') or ''}")
+    lines.append(f"status: {metadata.get('status') or ''}")
+    lines.append(f"workflow: {metadata.get('workflow') or ''}")
+    lines.append(f"channel: {metadata.get('channel') or ''}")
+    lines.append(f"catalog: {metadata.get('catalog') or ''}")
+    return "---\n" + "\n".join(lines) + "\n---\n"
 
 
 def load_frontmatter(path: Path) -> Dict[str, object]:
@@ -307,7 +336,7 @@ def create_syndication(root: Path, podcast: Dict[str, object], dry_run: bool) ->
         "type": "Syndication",
         "platform": platform_names(source),
         "canonical": canonical,
-        "permalink": None,
+        "permalink": "",
         "status": "S1-Draft",
         "workflow": "Pending",
         "channel": string_value(source, "channel"),
@@ -326,7 +355,7 @@ def create_syndication(root: Path, podcast: Dict[str, object], dry_run: bool) ->
     target = target_dir / filename
     suffix = 1
     while target.exists():
-        target = target_dir / f"{Path(filename).stem}-{suffix:04d}.md"
+        target = target_dir / f"{Path(filename).stem} {suffix}.md"
         suffix += 1
 
     if dry_run:

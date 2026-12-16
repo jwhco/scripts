@@ -42,11 +42,15 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             metadata = MODULE.load_frontmatter(target)
             self.assertEqual(metadata["type"], "Syndication")
             self.assertEqual(metadata["canonical"], "https://prosperityhomestead.org/episode")
-            self.assertIsNone(metadata["permalink"])
+            self.assertFalse(metadata["permalink"])
             self.assertEqual(metadata["channel"], "PHM")
             self.assertEqual(metadata["catalog"], "P123")
             self.assertEqual(metadata["youtube"], "shgRvqyAlHc")
             self.assertTrue(target.is_file())
+            self.assertIn("date: 2026-", target.read_text(encoding="utf-8"))
+            self.assertIn("permalink: ", target.read_text(encoding="utf-8"))
+            self.assertNotIn("null", target.read_text(encoding="utf-8").lower())
+            self.assertRegex(target.name, r"^\d{12} [A-Z]")
 
     def test_dry_run_does_not_write(self):
         with tempfile.TemporaryDirectory() as temp_dir:
