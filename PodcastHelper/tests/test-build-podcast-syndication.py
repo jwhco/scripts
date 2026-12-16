@@ -1,6 +1,7 @@
 import importlib.util
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 
@@ -94,9 +95,33 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             self.assertRegex(second.name, r"^\d{12} ")
             self.assertNotEqual(first.name[:12], second.name[:12])
             self.assertEqual(first.name[:8], second.name[:8])
-            self.assertEqual(int(second.name[8:12]), int(first.name[8:12]) + 1)
+            now = datetime.now(MODULE.timezone.utc)
+            first_sequence = int(first.name[8:12])
+            second_sequence = int(second.name[8:12])
+            seed = int(now.strftime("%H%M"))
+            self.assertGreaterEqual(first_sequence, seed)
+            self.assertEqual(second_sequence, first_sequence + 1)
             self.assertEqual(first.name[13:], "Value Of Manure.md")
             self.assertEqual(second.name[13:], "Value Of Manure.md")
+
+    def test_sequence_starts_at_current_hour_and_minute(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            episode = root / "202610260101 Value Of Manure.md"
+            episode.write_text(
+                "---\n"
+                "type: Podcast\n"
+                "permalink: https://jwhco.com/episode\n"
+                "channel: FMD\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            podcast = MODULE.scan_markdown(episode, root)
+
+            target = MODULE.create_syndication(root, podcast, dry_run=False)
+            seed = datetime.now(MODULE.timezone.utc).strftime("%H%M")
+
+            self.assertGreaterEqual(int(target.name[8:12]), int(seed))
 
     def test_duplicate_canonical_is_reported_by_audit(self):
         with tempfile.TemporaryDirectory() as temp_dir:

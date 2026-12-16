@@ -218,7 +218,8 @@ def keyword_phrase(metadata: Dict[str, object], path: Path) -> str:
 
 def zettel_filename(metadata: Dict[str, object], path: Path, identifier: Optional[str] = None) -> str:
     if identifier is None:
-        identifier = datetime.now(timezone.utc).strftime("%Y%m%d") + "0001"
+        read_timestamp = datetime.now(timezone.utc)
+        identifier = read_timestamp.strftime("%Y%m%d%H%M")
     base = keyword_phrase(metadata, path)
     return f"{identifier} {base}.md"
 
@@ -229,25 +230,30 @@ def unique_syndication_target(
     metadata: Dict[str, object],
     podcast_path: Path,
 ) -> Path:
-    date_prefix = datetime.now(timezone.utc).strftime("%Y%m%d")
-    sequence = 1
+    read_timestamp = datetime.now(timezone.utc)
+    date_prefix = read_timestamp.strftime("%Y%m%d")
+    sequence = int(read_timestamp.strftime("%H%M"))
+    used_sequences = set()
+
     for path in find_markdown_files(root):
         match = re.match(rf"^({date_prefix})(\d{{4}})\s+", path.stem)
         if match:
-            sequence = max(sequence, int(match.group(2)) + 1)
-
-    if sequence > 9999:
-        raise RuntimeError(f"No Zettelkasten sequence remains for {date_prefix}")
+            used_sequences.add(int(match.group(2)))
 
     while True:
         identifier = f"{date_prefix}{sequence:04d}"
+        if sequence in used_sequences:
+            sequence += 1
+            if sequence > 9999:
+                sequence = 1
+            continue
         filename = zettel_filename(metadata, podcast_path, identifier)
         target = target_dir / filename
         if not target.exists():
             return target
         sequence += 1
         if sequence > 9999:
-            raise RuntimeError(f"No Zettelkasten sequence remains for {date_prefix}")
+            sequence = 1
 
 
 def frontmatter_yaml(metadata: Dict[str, object]) -> str:
