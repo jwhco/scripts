@@ -84,6 +84,10 @@ Notes:
   - These domain and platform checks prevent shortened links, or obviously broken links from existing.
   - If there is no match, then print an error, "Domain and Platform mismatch."
 
+
+- Do not use `null` or other placeholder values in YAML front matter created for `type: Syndication` sidebar.
+- Make sure YAML front matter is written accurately, use a Python `yaml` related package. Make sure syntax is within the YAML standard.
+
 ## Requirements
 
 - Every podcast has a sidecar markdown file capturing metadata about the episode. 
