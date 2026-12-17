@@ -7,6 +7,11 @@
 
 ## Requirements
 
+
+- From the RSS feed, use the `permalink` to determine if there isn't already a sidecar for the podcast mentioned in feed. Search local disk and cache. 
+  - Early in script operations update the cache by building a list of local `type: Podcast` files YAML front matter. 
+  - If the local file modification is new than cache file, then read YAML front matter in detail. If not found, then create the sidecar.
+
 - The sidecar file will include the basename `filename` and the full `filepath` from media root. The `filename` is unique, so directory is only for a pick up reference.
     - This `filename` is stored in the YAML front matter of the sidecar if the value doesn't already exist.
 - The unique identifier is `permalink` representing a podcast episode in RSS as well as the markdown episode sidecar files. Must be able to match this link no matter how it is formatted in the YAML front matter.
