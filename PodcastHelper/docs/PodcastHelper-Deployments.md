@@ -2,11 +2,14 @@
 
 ## Environment
 
-- Runs in WSL or Native Linux machine with direct access to media files.
-- Needs high speed storage because podcast media is large gig
-- Make
-- Python3
-- ffmpeg
+- Runs in WSL or Native Linux machine with direct access to media files. As command line tools a headless machine is good.
+- Needs high speed storage because podcast media is large gig. This can be external or network media. Read and write access.
+- The following application  need to be available in the WSL or Native Linux environment.
+  - Make
+  - Python3
+  - ffmpeg
+
+- The user must always have access to the media files. Without this access there won't be a place to write media sidecars.
 
 ## Deployment
 
@@ -24,7 +27,7 @@ Steps:
 1. Run, `python3 PodcastHelper/discovery.py --media-root /mnt/e/Media/` to inventory. This builds the `index.csv` file and sidecars.
    1. Determines what is eligible by searching the media root.
    2. Doesn't know anything about the content library.
-2. Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM --content-root /mnt/c/Users/User/GitHub/obsidian/` to report what is eligible.
+2. Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM` to report what is eligible.
    1. Script also works sitting in the `--content-root` directory.
    2. Reports podcast media eligible for publication.
    3. Use the media sidecar in media root to track details,

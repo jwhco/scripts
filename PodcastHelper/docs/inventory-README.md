@@ -65,6 +65,7 @@ After you audit that sample, then you might as well do something else. When `inv
 
  - A podcast channel manager wants to find new content, ready to publish for a specific channel. They have access to the media root and will be uploading files.
    - Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM --sort older --limit 10` 
+   - `--channel` matches the `channel` value in the media sidecar. Sidecars without a non-empty `channel` are omitted because they are not ready to publish.
 
 > Copyright 2026 [JWH Consolidated LLC](https://www.jwhco.com/?utm_source=repository&utm_medium=github.com&utm_content=inventory-podcast-helper) All rights reserved.
 

@@ -11,7 +11,8 @@ status: S2-Review
 
 # Podcast Helper
 
-Manage large podcast channels with less effort and greater efficiency. This works for any kind of episodic content.
+- Manage large podcast channels with less effort and greater efficiency. This works for any kind of episodic content. Works for both inventorying video and audio media.
+- Quickly discover eligible media, figuring out what is content and what is b-roll. Focus on getting podcast, webinar, and specific length content published.
 
 ## Description
 
