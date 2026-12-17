@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "build-podcast-syndication.py"
@@ -39,6 +40,44 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             metadata,
         )
         self.assertEqual(value, "56980702")
+
+    def test_spreaker_without_episode_id_preserves_permalink_fallback(self):
+        permalink = "https://www.spreaker.com/show/example"
+        value = MODULE.extract_platform_value("Spreaker", permalink, {})
+        self.assertEqual(value, permalink)
+
+    def test_spreaker_still_creates_syndication_sidecar(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            episode = root / "episode.md"
+            episode.write_text(
+                "---\n"
+                "type: Podcast\n"
+                "platform: Spreaker\n"
+                "permalink: https://www.spreaker.com/episode/49780953\n"
+                "---\n",
+                encoding="utf-8",
+            )
+
+            with patch("sys.argv", [
+                "build-podcast-syndication.py",
+                "--vault-root", str(root),
+                "--platform", "Spreaker",
+                "--limit", "10",
+            ]):
+                result = MODULE.main()
+
+            self.assertEqual(result, 0)
+            targets = [
+                path for path in root.glob("*.md")
+                if path != episode
+            ]
+            self.assertEqual(len(targets), 1)
+            self.assertTrue(targets[0].is_file())
+            metadata = MODULE.load_frontmatter(targets[0])
+            self.assertEqual(metadata["type"], "Syndication")
+            self.assertEqual(metadata["canonical"], "https://www.spreaker.com/episode/49780953")
+            self.assertEqual(str(metadata["spreaker"]), "49780953")
 
     def test_create_syndication_in_episode_directory(self):
         with tempfile.TemporaryDirectory() as temp_dir:

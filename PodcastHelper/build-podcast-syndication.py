@@ -220,7 +220,9 @@ def extract_platform_value(platform: str, permalink: str, metadata: Dict[str, ob
         if match:
             return match.group(1)
     if platform.lower() == "spreaker":
-        return extract_spreaker_episode_id(permalink, metadata)
+        episode_id = extract_spreaker_episode_id(permalink, metadata)
+        if episode_id:
+            return episode_id
     for key in ("spreaker", "rumble", "spotify", "odysee", "podcastaddict",
                 "applepodcast", "bitchute", "audible", "zoomclips"):
         if metadata.get(key):

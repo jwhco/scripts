@@ -211,8 +211,8 @@ def save_cache(frame, cache_path):
     frame.to_csv(cache_path, index=False, columns=CACHE_COLUMNS)
 
 
-def build_inventory(root, yaml_type=None, channel=None, catalog=None, platform=None, all_urls=False,
-                    workers=None, refresh=False, limit=None):
+def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=False,
+                    workers=None, refresh=False, limit=None, platform=None):
     root = root.resolve()
     if limit == 0:
         return pd.DataFrame(columns=CACHE_COLUMNS)
