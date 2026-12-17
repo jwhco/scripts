@@ -129,6 +129,7 @@ Notes:
   - Make this easy to update by the users so the script can stay up to date as podcast syndication changes.
 - Use the `.tidyobsidian/url-inventory.csv` cache when possible to find documents that may contain details necessary to create `type: Syndication` sidecar documents.
   - Still have the ability to find on disk additional permalinks according to the `--yaml-type` command line argument.
+- The cache is an inventory aid, not proof that a syndication sidecar exists. Read current Markdown YAML front matter from disk and only consider a matching `type: Syndication` document with the same `canonical` to be an existing sidecar. This allows manual changes and files not represented in the cache to be respected.
 - Must be able to refresh existing `type: Syndication` materials or at least identify which ones are out of date. 
 - use of parallel scanning when reading materials, updating mapping, or disk intense work. use multiprocessing when ever possible.
 - Use of some kind of hash table to prevent duplicate syndication sidecars, or the same `canonical` representing the original podcast epsidoe (but only in a single syndication map.)
@@ -138,6 +139,11 @@ Notes:
 
 - The primary `permalink` location for the `type: Syndication` will be in parity with `channel: ABR` and domain `adbriefing.co.uk` and so on.
   - Provide a table in the script to maintain the parity between `channel` and `permalink` domains.
+
+- If the `--yaml-type` command line argument says "Podcast", then the script will NOT look at any other type of sidecar YAML front matter. 
+  - The `--yaml-type Podcast` is the default value. The purpose of this script is to create syndication sidecards for podcast episodes. 
+  - For the markdown repository (Obsidian vault) the only thing representing a podcast episode is document `type: Podcast`. 
+  - When searching for files, the YAML front matter `type` is always part of how files are filtered.
 
 
 - Filenames of any created `type: Syndication` files will include the zettelkasten unique identifier plus keyword phrase. Assign right before write, only writing one file at a time.

@@ -101,34 +101,6 @@ def scan_documents(root: Path, workers: int = 1) -> List[Dict[str, object]]:
     return [record for record in records if record is not None]
 
 
-def load_cache(root: Path) -> Dict[str, List[str]]:
-    cache_path = root / CACHE_DIRNAME / CACHE_FILENAME
-    result: Dict[str, List[str]] = {}
-    if not cache_path.is_file():
-        return result
-    try:
-        with cache_path.open("r", encoding="utf-8", newline="") as handle:
-            for row in csv.DictReader(handle):
-                url = row.get("url", "").strip()
-                file_name = row.get("file", "").strip()
-                modified = row.get("file_modified", "").strip()
-                if not url or not file_name:
-                    continue
-                path = root / file_name
-                if not path.is_file():
-                    continue
-                try:
-                    current = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
-                except OSError:
-                    continue
-                if modified and modified != current:
-                    continue
-                result.setdefault(url, []).append(file_name)
-    except (OSError, csv.Error):
-        return {}
-    return result
-
-
 def update_cache(root: Path, documents: Iterable[Dict[str, object]]) -> None:
     cache_path = root / CACHE_DIRNAME / CACHE_FILENAME
     cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -515,7 +487,6 @@ def main() -> int:
         parser.error(f"vault root not found: {root}")
 
     documents = scan_documents(root, args.workers)
-    cache = load_cache(root)
     if not args.dry_run and not args.audit and args.limit is None:
         update_cache(root, documents)
 
@@ -586,18 +557,8 @@ def main() -> int:
             if string_value(metadata, "canonical") == canonical:
                 matches.append(document)
         if not matches:
-            cached_matches = cache.get(canonical, [])
-            cached_exists = False
-            for relative in cached_matches:
-                cached_path = root / relative
-                if cached_path.is_file():
-                    cached_metadata = load_frontmatter(cached_path)
-                    if string_value(cached_metadata, "canonical") == canonical:
-                        cached_exists = True
-                        break
-            if not cached_exists:
-                create_syndication(root, podcast, args.dry_run)
-                processed += 1
+            create_syndication(root, podcast, args.dry_run)
+            processed += 1
         elif len(matches) > 1:
             print("Duplicate syndication sidecar.", file=sys.stderr)
         elif args.refresh:

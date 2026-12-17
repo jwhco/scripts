@@ -58,6 +58,14 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
                 "---\n",
                 encoding="utf-8",
             )
+            (root / "content-note.md").write_text(
+                "---\n"
+                "type: Article\n"
+                "canonical: https://www.spreaker.com/episode/49780953\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            MODULE.update_cache(root, MODULE.scan_documents(root, workers=1))
 
             with patch("sys.argv", [
                 "build-podcast-syndication.py",
@@ -70,7 +78,7 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             self.assertEqual(result, 0)
             targets = [
                 path for path in root.glob("*.md")
-                if path != episode
+                if path.name not in {"episode.md", "content-note.md"}
             ]
             self.assertEqual(len(targets), 1)
             self.assertTrue(targets[0].is_file())
@@ -78,6 +86,30 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             self.assertEqual(metadata["type"], "Syndication")
             self.assertEqual(metadata["canonical"], "https://www.spreaker.com/episode/49780953")
             self.assertEqual(str(metadata["spreaker"]), "49780953")
+
+    def test_existing_syndication_outside_cache_prevents_duplicate(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            canonical = "https://www.spreaker.com/episode/49780953"
+            (root / "episode.md").write_text(
+                f"---\ntype: Podcast\nplatform: Spreaker\npermalink: {canonical}\n---\n",
+                encoding="utf-8",
+            )
+            (root / "manually-updated-sidecar.md").write_text(
+                f"---\ntype: Syndication\ncanonical: {canonical}\npermalink: https://example.com/show-notes\n---\n",
+                encoding="utf-8",
+            )
+
+            with patch("sys.argv", [
+                "build-podcast-syndication.py",
+                "--vault-root", str(root),
+                "--platform", "Spreaker",
+                "--limit", "10",
+            ]):
+                result = MODULE.main()
+
+            self.assertEqual(result, 0)
+            self.assertEqual(len(list(root.glob("*.md"))), 2)
 
     def test_create_syndication_in_episode_directory(self):
         with tempfile.TemporaryDirectory() as temp_dir:
