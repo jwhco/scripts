@@ -8,6 +8,11 @@
 
 ## Requirements
 
+- Only note a media sidecar for media files that meet the minimum duration. The objective of the discovery is to find eligible candidates to publish. 
+  - Only media long enough to publish as a podcast is going to have a media sidecar for taking notes and staging. 
+  - The scripts allow external media to be inventoried by a third party, then returned to plug into content libraries. 
+  - A sidecar for all media files is counter productive and more work on people indexing. It would identify too many files to upload.
+
 - Use multithreading (concurrent.futures.ThreadPoolExecutor) will significantly speed up building media sidecars, provided you keep the threads focused on disk I/O (reading file headers and computing partial hashes) while funneling all SQLite writes through a single thread.
   - Focus multithreading on reading and assembling metadata from media files. Only a few at at time. Parallel reading, single-thread batch write.
   - Write batches with a single thread. Queue up the reads, then after a handful of operations write, then start back collecting metadata again.
