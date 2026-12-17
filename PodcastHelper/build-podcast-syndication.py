@@ -166,16 +166,18 @@ def extract_spreaker_episode_id(permalink: str, metadata: Dict[str, object]) -> 
         text = str(value).strip()
         if text.isdigit():
             return text
-        match = re.search(r"--(\d+)(?:/?$)|/episode/(\d+)(?:/?$)", text)
-        if match:
-            return next(group for group in match.groups() if group)
 
-    if not domain_matches(permalink, "spreaker.com"):
-        return None
-    parsed = urlsplit(permalink)
-    match = re.search(r"--(\d+)(?:/?$)|/episode/(\d+)(?:/?$)", parsed.path)
-    if match:
-        return next(group for group in match.groups() if group)
+    candidates = [str(value).strip()] if value else []
+    candidates.extend((permalink, string_value(metadata, "download")))
+    for candidate in candidates:
+        if not candidate or not domain_matches(candidate, "spreaker.com"):
+            continue
+        path = urlsplit(candidate).path
+        match = re.search(r"/episode/(\d+)(?:/|$)", path)
+        if not match:
+            match = re.search(r"--(\d+)(?:/|$)", path)
+        if match:
+            return match.group(1)
     return None
 
 
@@ -394,13 +396,6 @@ def create_syndication(root: Path, podcast: Dict[str, object], dry_run: bool) ->
     return target
 
 
-def matches_type(metadata: Dict[str, object], yaml_type: Optional[str]) -> bool:
-    if not yaml_type:
-        return True
-    values = list_value(metadata.get("type"))
-    return bool(values) and yaml_type.lower() in [value.lower() for value in values]
-
-
 def metadata_filter(metadata: Dict[str, object], key: str, expected: Optional[str]) -> bool:
     if expected is None:
         return True
@@ -468,7 +463,12 @@ def main() -> int:
     parser.add_argument("--catalog")
     parser.add_argument("--channel")
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--yaml-type", choices=["Podcast", "Syndication"], help="Limit to a Markdown type")
+    parser.add_argument(
+        "--yaml-type",
+        choices=["Podcast", "Syndication"],
+        default="Podcast",
+        help="Select Podcast sidecars to build (default), or list Syndication permalinks",
+    )
     parser.add_argument("--platform")
     parser.add_argument("--audit", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -513,9 +513,7 @@ def main() -> int:
     selected = []
     for document in documents:
         metadata = document["metadata"]
-        if not matches_type(metadata, args.yaml_type or "Podcast"):
-            continue
-        if string_value(metadata, "type").lower() != "podcast":
+        if string_value(metadata, "type").casefold() != args.yaml_type.casefold():
             continue
         if not metadata_filter(metadata, "catalog", args.catalog):
             continue
@@ -545,7 +543,12 @@ def main() -> int:
 
         for platform in list_value(source.get("platform")):
             mapping = PLATFORM_MAP.get(platform)
-            if mapping and not domain_matches(canonical, mapping[0]):
+            has_platform_link = (
+                extract_spreaker_episode_id(canonical, source) is not None
+                if platform.lower() == "spreaker"
+                else mapping is not None and domain_matches(canonical, mapping[0])
+            )
+            if mapping and not has_platform_link:
                 print(f"No link for identified platform: {platform} ({podcast['relative']})", file=sys.stderr)
                 print(f"Domain and Platform mismatch: {platform} ({podcast['relative']})", file=sys.stderr)
 

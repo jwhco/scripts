@@ -24,7 +24,7 @@ Where:
 - `--catalog` limits processing to sidecars `type: Podcast` with the catalog value indicated in YAML front matter.
 - `--channel` limits processing to sidecars `type: Podcast` with channel as value indicated in YAML front matter.
 - `--limit` only processes that number of `type: Podcast` looking for matching `type: Syndication`. So reach in that amount, then process.
-- `--yaml-type` determines if script is looking at `type: Podcast` or `type: Syndication` scripts. If no `--audit` then list out related `permalink` YAML front matter value.
+- `--yaml-type` defaults to `Podcast`, so sidecar creation processes only documents whose YAML `type` is exactly `Podcast`. Set it to `Syndication` to list existing syndication permalinks.
 - `--platform` looks specifically at a single platform mention in `type: Podcast` to make sure `type: Syndication` exists. 
   - The platform name will narrow the scope of reads on `type: Podcast` episode sidecars. Everything else processes the same.
   - If used with `--dry-run` then it reports filenames with full path sutible for clicking in VsCode terminal.
@@ -97,6 +97,7 @@ Notes:
 - The `platform: Spreaker` link contains an episode ID. That ID is used when referencing `spreaker: {SpreakerID}` in the `type: Syndication` sidecar.
   - Example, for permalink `https://www.spreaker.com/episode/49780953`, the `{SpreakerID}` is `spreaker: 49780953` as displayed in `type: Syndication` sidecar YAML front matter.
   - Example, for permalink `https://www.spreaker.com/episode/one-exercise-that-guarantees-better-copy-conversion--53412860` the `{SpreakerID}` is `spreaker: 53412860` as displayed in `type: Syndication` sidecar YAML front matter.
+  - When the Podcast `permalink` is the show's own notes page, extract the ID from its Spreaker `download` URL, such as `https://api.spreaker.com/download/episode/56980702/episode.mp3`. Keep the Podcast permalink as the Syndication `canonical`.
 - The command line `--yaml-type: Podcast --platform Spreaker --audit` will find all `https://www.spreaker.com/` URL references to extract the episode ID. 
   - Then use the episode ID to determine if there is a `type: Podcast` markdown sidecar for that episode. 
   - If there is no `type: Podcast` markdown sidecar for the episode, then print to standard error "Spreaker episode `{SpreakerID}` file not found."
@@ -141,7 +142,7 @@ Notes:
   - Provide a table in the script to maintain the parity between `channel` and `permalink` domains.
 
 - If the `--yaml-type` command line argument says "Podcast", then the script will NOT look at any other type of sidecar YAML front matter. 
-  - The `--yaml-type Podcast` is the default value. The purpose of this script is to create syndication sidecards for podcast episodes. 
+  - The `--yaml-type Podcast` is the default value. The purpose of this script is to create syndication sidecars for podcast episodes.
   - For the markdown repository (Obsidian vault) the only thing representing a podcast episode is document `type: Podcast`. 
   - When searching for files, the YAML front matter `type` is always part of how files are filtered.
 

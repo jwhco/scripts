@@ -1,6 +1,8 @@
 import importlib.util
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
@@ -31,6 +33,21 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             metadata,
         )
         self.assertEqual(value, "53412860")
+
+    def test_spreaker_episode_id_from_download_url(self):
+        metadata = {
+            "platform": ["Spreaker"],
+            "download": (
+                "https://api.spreaker.com/download/episode/56980702/"
+                "how_to_handle_the_hiring_interview.mp3"
+            ),
+        }
+        value = MODULE.extract_platform_value(
+            "Spreaker",
+            "https://www.adbriefing.co.uk/how-to-handle-the-hiring-interview/",
+            metadata,
+        )
+        self.assertEqual(value, "56980702")
 
     def test_spreaker_episode_id_prefers_existing_metadata(self):
         metadata = {"platform": ["Spreaker"], "spreaker": "56980702"}
@@ -87,6 +104,43 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
             self.assertEqual(metadata["canonical"], "https://www.spreaker.com/episode/49780953")
             self.assertEqual(str(metadata["spreaker"]), "49780953")
 
+    def test_created_spreaker_sidecar_uses_download_episode_id(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            episode = root / "episode.md"
+            episode.write_text(
+                "---\n"
+                "type: Podcast\n"
+                "platform: Spreaker\n"
+                "permalink: https://www.adbriefing.co.uk/hiring-interview/\n"
+                "download: https://api.spreaker.com/download/episode/56980702/"
+                "hiring_interview.mp3\n"
+                "---\n",
+                encoding="utf-8",
+            )
+
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                with patch("sys.argv", [
+                    "build-podcast-syndication.py",
+                    "--vault-root", str(root),
+                    "--yaml-type", "Podcast",
+                    "--platform", "Spreaker",
+                    "--limit", "10",
+                ]):
+                    result = MODULE.main()
+
+            self.assertEqual(result, 0)
+            self.assertEqual(stderr.getvalue(), "")
+            targets = [path for path in root.glob("*.md") if path != episode]
+            self.assertEqual(len(targets), 1)
+            text = targets[0].read_text(encoding="utf-8")
+            metadata = MODULE.load_frontmatter(targets[0])
+            self.assertEqual(metadata["type"], "Syndication")
+            self.assertEqual(metadata["canonical"], "https://www.adbriefing.co.uk/hiring-interview/")
+            self.assertEqual(str(metadata["spreaker"]), "56980702")
+            self.assertIn("spreaker: 56980702", text)
+
     def test_existing_syndication_outside_cache_prevents_duplicate(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -110,6 +164,42 @@ class BuildPodcastSyndicationTests(unittest.TestCase):
 
             self.assertEqual(result, 0)
             self.assertEqual(len(list(root.glob("*.md"))), 2)
+
+    def test_default_type_builds_podcast_sidecars_only(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "podcast.md").write_text(
+                "---\n"
+                "type: Podcast\n"
+                "permalink: https://example.com/podcast\n"
+                "title: Podcast Example\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            (root / "short.md").write_text(
+                "---\n"
+                "type: Short\n"
+                "permalink: https://example.com/short\n"
+                "title: Short Example\n"
+                "---\n",
+                encoding="utf-8",
+            )
+
+            with patch("sys.argv", [
+                "build-podcast-syndication.py",
+                "--vault-root", str(root),
+            ]):
+                result = MODULE.main()
+
+            self.assertEqual(result, 0)
+            sidecars = [
+                path for path in root.glob("*.md")
+                if path.name not in {"podcast.md", "short.md"}
+            ]
+            self.assertEqual(len(sidecars), 1)
+            metadata = MODULE.load_frontmatter(sidecars[0])
+            self.assertEqual(metadata["type"], "Syndication")
+            self.assertEqual(metadata["canonical"], "https://example.com/podcast")
 
     def test_create_syndication_in_episode_directory(self):
         with tempfile.TemporaryDirectory() as temp_dir:
