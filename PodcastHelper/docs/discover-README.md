@@ -10,7 +10,7 @@
 
 
 - When using cache index, if a sidecar file doesn't not exist, then check if media file still exists.
-  - If media file and sidecar does not exist, then remove the reference in the cache. Update a `cacheupdate` date value.
+  - If media file and sidecar does not exist, then remove the reference in the cache. Update a `cacheupdate` date value in cache file.
   - If the media file exists but the sidecar is missing, Recreate the media sidecar, then update the cache.
   - If the media sidecar exists but the media file does not, remove the line from cache, however, do not change files on disk.
 
@@ -19,6 +19,9 @@
 - Determine the media `created` date from the filename, or meta data in media. 
   - Write `created` date to media sidecar. 
   - Filename, `PXL_20261118_184412795.mp4` has format `PXL_YYYYMMDD_{SERIAL}.mp4` where the `YYYYMMDD` is the creation date.
+
+- Command line argument to `--update-cache` which checks if files exist, then removes what doesn't. 
+  - Not a normal part of updating the cache file, but something that can be ran if error found elsewhere.
 
 - Script will NOT overwrite an existing media sidecar, but will update YAML front matter fields that are blank. Such as missing `created` date, or `duration`.
 
