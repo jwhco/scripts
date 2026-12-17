@@ -13,6 +13,7 @@
   - If media file and sidecar does not exist, then remove the reference in the cache. Update a `cacheupdate` date value in cache file.
   - If the media file exists but the sidecar is missing, Recreate the media sidecar, then update the cache.
   - If the media sidecar exists but the media file does not, remove the line from cache, however, do not change files on disk.
+  - Run `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/ --update-cache` to check the existing cache. This removes stale cache references, not media files, and recreates missing sidecars when their media still exists. It does not scan for media absent from the cache; run discovery normally to find new files.
 
 - Within the media root, treat all media files as READ-ONLY and only write to or manipulate CSV and Markdown. Specifically the YAML front matter in the Markdown files.
 

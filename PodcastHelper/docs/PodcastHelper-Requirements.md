@@ -42,6 +42,22 @@ Make it easier to publish all relevant media and handling large files associated
 
 ## Requirements
 
+- From a command with the filename as an argument, be able to determine the current state of such file.
+  - Run, `status.py PXL_20260502_205946957.md` has a media markdown sidecar, because it exists the media is discovered.
+  - Run, `status.py PXL_20260502_205946957.mp4` has a digital media file, if no sidecar exists, then discovery is needed. 
+  - Run, `status.py PXL_20260502_205946957` without an extension needs to find the media file, sidecar, and can search a content library.
+    - If found in a content library as a task then it is likely uploaded to third-party hosting, but not yet published.
+    - If found in a `type: Podcast` markdown, then that media is `Unlisted` or published. That complete key stages.
+  - The command line argument can be used with `--content-root` to determine where content is located.
+    - The `--content-root` is options, as not every option needs it. Could be assumed as local directory.
+    - Or with `--media-root` to find media cache file and related media files. 
+  - Report would list,
+    - Media file,
+    - Media sidecar,
+    - Podcast task,
+    - Podcast sidecar,
+  - A simple status report would look like linux boot. If the file exists, or other related tests are good, then a green "OK" would be printed.
+
 - If a file mentioned in cache doesn't exist, then skip it. Some podcast episodes don't end up remaining in the media root.
 
 - Use different scripts, so steps can be taken manually. Each script has a specific single purpose. All scripts read-write the sidecar following the same specifications.

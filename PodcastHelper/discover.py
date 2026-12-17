@@ -16,9 +16,11 @@ import csv
 import os
 import shlex
 import subprocess
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Optional
+
+CACHE_FIELDS = ['path', 'minutes', 'sidecar', 'cacheupdate']
 
 
 def ffprobe_duration(path: Path) -> Optional[int]:
@@ -82,9 +84,96 @@ def write_sidecar(sidecar_path: Path, rel_media: str, duration: int):
     sidecar_path.write_text(header + body, encoding="utf-8")
 
 
-def discover(media_root: Path, min_duration: int, index_file: Path, append: bool = False, limit: Optional[int] = None, rebuild_cache: bool = False):
-    rows = []
+def update_cache_index(media_root: Path, index_file: Path) -> int:
+    """Reconcile cache entries with existing media and sidecar files."""
+    if not index_file.is_file():
+        print(f"Index file not found: {index_file}")
+        return 2
+
+    with index_file.open('r', newline='', encoding='utf-8') as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames
+        if not fieldnames or not {'path', 'minutes', 'sidecar'}.issubset(fieldnames):
+            print("Index file must contain path, minutes, and sidecar columns.")
+            return 1
+        cached_rows = list(reader)
+
+    if 'cacheupdate' not in fieldnames:
+        fieldnames.append('cacheupdate')
+
+    cacheupdate = date.today().isoformat()
+    valid_rows = []
+    sidecars_to_create = []
+    removed_count = 0
+
+    for row in cached_rows:
+        media_path = Path(row['path'])
+        if not media_path.is_absolute():
+            media_path = media_root / media_path
+        if not media_path.is_file():
+            print(f"Removing missing media reference from cache: {media_path}")
+            removed_count += 1
+            continue
+
+        sidecar_reference = row.get('sidecar') or str(
+            Path(row['path']).with_suffix('.md')
+        )
+        sidecar_path = Path(sidecar_reference)
+        if not sidecar_path.is_absolute():
+            sidecar_path = media_root / sidecar_path
+
+        if not sidecar_path.is_file():
+            try:
+                duration = ffprobe_duration(media_path)
+            except RuntimeError as e:
+                print(f"ERROR: {e}")
+                return 1
+            if duration is None:
+                duration = 0
+            row['minutes'] = str(duration)
+            sidecars_to_create.append(
+                (sidecar_path, row['path'], duration)
+            )
+
+        row['sidecar'] = sidecar_reference
+        row['cacheupdate'] = cacheupdate
+        valid_rows.append(row)
+
+    for sidecar_path, media_reference, duration in sidecars_to_create:
+        write_sidecar(sidecar_path, media_reference, duration)
+
+    tmp_index_file = index_file.with_suffix('.tmp')
+    with tmp_index_file.open('w', newline='', encoding='utf-8') as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(valid_rows)
+    tmp_index_file.replace(index_file)
+
+    print(
+        f"Updated {len(valid_rows)} cache entries, recreated "
+        f"{len(sidecars_to_create)} sidecars, removed {removed_count} "
+        f"missing media references (index: {index_file})"
+    )
+    return 0
+
+
+def discover(
+    media_root: Path,
+    min_duration: int,
+    index_file: Path,
+    append: bool = False,
+    limit: Optional[int] = None,
+    rebuild_cache: bool = False,
+    update_cache: bool = False
+):
     media_root = media_root.resolve()
+    if update_cache:
+        if rebuild_cache:
+            print("ERROR: --update-cache and --rebuild-cache cannot be used together.")
+            return 2
+        return update_cache_index(media_root, index_file)
+
+    rows = []
     count = 0  # Counter to track the number of processed files
 
     # Define a set of common audio and video file extensions
@@ -121,7 +210,12 @@ def discover(media_root: Path, min_duration: int, index_file: Path, append: bool
             if dur >= min_duration:
                 sidecar = full.with_suffix('.md')
                 write_sidecar(sidecar, rel, dur)
-                rows.append((rel, str(dur), str(sidecar.relative_to(media_root))))
+                rows.append((
+                    rel,
+                    str(dur),
+                    str(sidecar.relative_to(media_root)),
+                    date.today().isoformat()
+                ))
 
                 count += 1
                 if limit is not None and count >= limit:
@@ -134,9 +228,14 @@ def discover(media_root: Path, min_duration: int, index_file: Path, append: bool
     tmp_index_file = index_file.with_suffix('.tmp')
     with tmp_index_file.open('w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
-        w.writerow(['path', 'minutes', 'sidecar'])  # Write header
+        w.writerow(CACHE_FIELDS)
         for row in cached_files.values():
-            w.writerow([row['path'], row['minutes'], row['sidecar']])
+            w.writerow([
+                row['path'],
+                row['minutes'],
+                row['sidecar'],
+                row.get('cacheupdate', '')
+            ])
         for r in rows:
             w.writerow(r)
 
@@ -179,17 +278,34 @@ def discover_file(file_path: Path, min_duration: int, index_file: Optional[Path]
     write_sidecar(sidecar, rel, dur)
 
     if index_file:
-        mode = 'a' if append and index_file.exists() else 'w'
-        with index_file.open(mode, newline='', encoding='utf-8') as f:
-            w = csv.writer(f)
-            if mode == 'w':
-                w.writerow(['path', 'minutes', 'sidecar'])  # Updated column name from 'duration' to 'minutes'
-            # write sidecar path relative to media_root when possible
-            try:
-                side_rel = str(sidecar.relative_to(media_root)) if media_root else str(sidecar)
-            except Exception:
-                side_rel = str(sidecar)
-            w.writerow([rel, str(dur), side_rel])
+        try:
+            side_rel = str(sidecar.relative_to(media_root)) if media_root else str(sidecar)
+        except ValueError:
+            side_rel = str(sidecar)
+        new_row = {
+            'path': rel,
+            'minutes': str(dur),
+            'sidecar': side_rel,
+            'cacheupdate': date.today().isoformat()
+        }
+        existing_rows = []
+        fieldnames = CACHE_FIELDS.copy()
+        if append and index_file.exists():
+            with index_file.open('r', newline='', encoding='utf-8') as f:
+                reader = csv.DictReader(f)
+                existing_rows = list(reader)
+                if reader.fieldnames:
+                    fieldnames = list(reader.fieldnames)
+                    for field in CACHE_FIELDS:
+                        if field not in fieldnames:
+                            fieldnames.append(field)
+            for row in existing_rows:
+                row.setdefault('cacheupdate', '')
+        existing_rows.append(new_row)
+        with index_file.open('w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(existing_rows)
 
     print(f"Processed file: {full} (duration: {dur}s, sidecar: {sidecar})")
     return 0
@@ -201,7 +317,9 @@ def main():
     p.add_argument('--min-duration', type=int, default=600)
     p.add_argument('--index', default='index.csv')
     p.add_argument('--limit', type=int, help="Limit the number of media files to process")
-    p.add_argument('--rebuild-cache', action='store_true', help="Rebuild the cache and process all media files")
+    cache_options = p.add_mutually_exclusive_group()
+    cache_options.add_argument('--rebuild-cache', action='store_true', help="Rebuild the cache and process all media files")
+    cache_options.add_argument('--update-cache', action='store_true', help="Check cached media and sidecar references")
     args = p.parse_args()
 
     media_root = Path(args.media_root)
@@ -211,7 +329,14 @@ def main():
         print(f"Media root {media_root} does not exist")
         raise SystemExit(2)
 
-    raise SystemExit(discover(media_root, args.min_duration, index_file, limit=args.limit, rebuild_cache=args.rebuild_cache))
+    raise SystemExit(discover(
+        media_root,
+        args.min_duration,
+        index_file,
+        limit=args.limit,
+        rebuild_cache=args.rebuild_cache,
+        update_cache=args.update_cache
+    ))
 
 
 if __name__ == '__main__':
