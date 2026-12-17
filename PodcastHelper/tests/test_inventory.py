@@ -1,4 +1,3 @@
-import csv
 import importlib.util
 import io
 import tempfile
@@ -13,48 +12,97 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
+def build_cache(root: Path, records: list[tuple[str, int, str]]) -> None:
+    connection = MODULE.media_cache.connect(root)
+    try:
+        with connection:
+            connection.executemany(
+                """
+                INSERT INTO media (
+                    path, filename, extension, duration_seconds, sidecar_path,
+                    media_modified, media_mtime_ns, media_size, cache_created,
+                    cache_modified
+                ) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+                """,
+                [
+                    (
+                        path,
+                        Path(path).stem,
+                        Path(path).suffix,
+                        duration,
+                        sidecar,
+                        "2026-01-01T00:00:00+00:00",
+                        "2026-01-01T00:00:00+00:00",
+                        "2026-01-01T00:00:00+00:00",
+                    )
+                    for path, duration, sidecar in records
+                ],
+            )
+    finally:
+        connection.close()
+
+
 class InventoryTests(unittest.TestCase):
-    def test_channel_filter_matches_sidecar_before_other_filters(self):
+    def test_channel_filter_matches_sidecar_before_duration_filter(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            (root / "unready.md").write_text("---\ntitle: Draft\n---\n", encoding="utf-8")
+            (root / "unready.md").write_text(
+                "---\ntitle: Draft\nchannel: OTHER\n---\n", encoding="utf-8"
+            )
             (root / "other-channel.md").write_text(
                 "---\nchannel: OTHER\n---\n", encoding="utf-8"
             )
             (root / "ready.md").write_text(
-                "---\nchannel: \"PHM\"\n---\n", encoding="utf-8"
+                "---\nchannel: PHM\ncatalog: C123\npublished: 2026-01-02\n---\n",
+                encoding="utf-8",
             )
-            index = root / "index.csv"
-            with index.open("w", newline="", encoding="utf-8") as file:
-                writer = csv.writer(file)
-                writer.writerow(["path", "minutes", "sidecar"])
-                writer.writerow(["unready.mp4", "not-a-duration", "unready.md"])
-                writer.writerow(["other.mp4", "1200", "other-channel.md"])
-                writer.writerow(["ready.mp4", "1200", "ready.md"])
+            build_cache(
+                root,
+                [
+                    ("unready.mp4", 100, "unready.md"),
+                    ("other.mp4", 1200, "other-channel.md"),
+                    ("ready.mp4", 1200, "ready.md"),
+                ],
+            )
 
             output = io.StringIO()
             with redirect_stdout(output):
-                MODULE.list_inventory(root, index_file=index, channel="PHM")
+                MODULE.list_inventory(root, channel="PHM")
 
-            self.assertIn("ready.mp4", output.getvalue())
-            self.assertNotIn("unready.mp4", output.getvalue())
-            self.assertNotIn("other.mp4", output.getvalue())
+            text = output.getvalue()
+            self.assertIn("ready.mp4", text)
+            self.assertIn("C123", text)
+            self.assertNotIn("unready.mp4", text)
+            self.assertNotIn("other.mp4", text)
 
-    def test_without_channel_filter_preserves_inventory_behavior(self):
+    def test_catalog_published_and_defaults_are_read_from_sidecars(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            (root / "unready.md").write_text("---\ntitle: Draft\n---\n", encoding="utf-8")
-            index = root / "index.csv"
-            with index.open("w", newline="", encoding="utf-8") as file:
-                writer = csv.writer(file)
-                writer.writerow(["path", "minutes", "sidecar"])
-                writer.writerow(["unready.mp4", "1200", "unready.md"])
+            (root / "episode.md").write_text(
+                "---\ncatalog: C1\npublished: 2026-01-02\n---\n",
+                encoding="utf-8",
+            )
+            (root / "plain.md").write_text("No front matter.\n", encoding="utf-8")
+            build_cache(
+                root,
+                [
+                    ("episode.mp4", 1200, "episode.md"),
+                    ("plain.mp4", 1200, "plain.md"),
+                ],
+            )
 
             output = io.StringIO()
             with redirect_stdout(output):
-                MODULE.list_inventory(root, index_file=index)
+                MODULE.list_inventory(root, catalog="C1")
 
-            self.assertIn("unready.mp4", output.getvalue())
+            text = output.getvalue()
+            self.assertIn("episode.mp4\tepisode.md\t0:20:00\tC1\t2026-01-02", text)
+            self.assertNotIn("plain.mp4", text)
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                MODULE.list_inventory(root)
+            self.assertIn("plain.mp4\tplain.md\t0:20:00\tN/A\tNo", output.getvalue())
 
     def test_missing_sidecar_reports_error_and_continues(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -62,19 +110,21 @@ class InventoryTests(unittest.TestCase):
             (root / "ready.md").write_text(
                 "---\nchannel: ABR\n---\n", encoding="utf-8"
             )
-            index = root / "index.csv"
-            with index.open("w", newline="", encoding="utf-8") as file:
-                writer = csv.writer(file)
-                writer.writerow(["path", "minutes", "sidecar"])
-                writer.writerow(["missing.mp4", "not-a-duration", "missing.md"])
-                writer.writerow(["ready.mp4", "1200", "ready.md"])
+            build_cache(
+                root,
+                [
+                    ("missing.mp4", 1200, "missing.md"),
+                    ("ready.mp4", 1200, "ready.md"),
+                ],
+            )
 
             output = io.StringIO()
             with redirect_stdout(output):
-                MODULE.list_inventory(root, index_file=index, channel="ABR")
+                MODULE.list_inventory(root, channel="ABR")
 
-            self.assertIn(f"File Not Found, {root / 'missing.md'}", output.getvalue())
-            self.assertIn("ready.mp4", output.getvalue())
+            text = output.getvalue()
+            self.assertIn(f"File Not Found, {root / 'missing.md'}", text)
+            self.assertIn("ready.mp4", text)
 
 
 if __name__ == "__main__":

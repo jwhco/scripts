@@ -45,6 +45,18 @@ def connect(media_root: Path) -> sqlite3.Connection:
     return connection
 
 
+def connect_readonly(cache_path: Path) -> sqlite3.Connection:
+    """Open an existing media cache without creating or changing it."""
+    connection = sqlite3.connect(
+        f"{cache_path.resolve().as_uri()}?mode=ro",
+        timeout=30,
+        uri=True,
+    )
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA busy_timeout = 30000")
+    return connection
+
+
 def get_media(connection: sqlite3.Connection, path: str) -> sqlite3.Row | None:
     """Return one cached media row by its root-relative path."""
     return connection.execute(

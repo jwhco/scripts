@@ -3,22 +3,24 @@
 Inventory script to list and filter podcast media files based on metadata.
 
 Usage:
-    python3 inventory.py --catalog=A1234B --min-duration=600 --index=index.csv --media-root=/path/to/media
+    python3 inventory.py --catalog=A1234B --min-duration=600 --media-root=/path/to/media
 
-This script uses sidecar files for metadata and supports filtering by catalog code and duration.
+This script reads media records from the SQLite cache and sidecar metadata.
 """
 
 import argparse
-import csv
+import sqlite3
 from pathlib import Path
 from datetime import timedelta
 import sys
+from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scriptlib.markdown import parse_yaml_front_matter
+from scriptlib import media_cache
 
 
 def parse_sidecar(sidecar_path: Path):
@@ -28,61 +30,89 @@ def parse_sidecar(sidecar_path: Path):
     )
     return metadata
 
-def parse_duration(duration: str) -> int:
-    """Parse a duration string in HH:mm:ss format into total seconds."""
-    parts = list(map(int, duration.split(':')))
-    while len(parts) < 3:  # Ensure HH:mm:ss format
-        parts.insert(0, 0)
-    return parts[0] * 3600 + parts[1] * 60 + parts[2]
-
 def list_inventory(
     media_root: Path,
-    index_file: Path = None,
-    catalog: str = None,
+    index_file: Optional[Path] = None,
+    catalog: Optional[str] = None,
     min_duration: int = 600,
-    channel: str = None
+    channel: Optional[str] = None
 ):
     """List media files based on filters."""
     media_root = media_root.resolve()
     results = []
 
-    # Determine index file location
-    if not index_file:
-        index_file = media_root / 'index.csv'
-
-    # Check if index file exists
-    if not index_file.exists():
-        print(f"Error: Index file not found at {index_file}. Please ensure the index file exists.")
+    cache_path = index_file or (
+        media_root / media_cache.CACHE_DIRECTORY / media_cache.CACHE_FILENAME
+    )
+    if not cache_path.is_file():
+        print(
+            f"Error: Media cache not found at {cache_path}. "
+            "Run discover.py to build it."
+        )
         return
 
-    # Read index file
-    with index_file.open('r', newline='', encoding='utf-8') as f:
-        reader = csv.DictReader(f)
-        for row in reader:
+    try:
+        connection = media_cache.connect_readonly(cache_path)
+    except sqlite3.Error as error:
+        print(f"Error: Unable to read media cache at {cache_path}: {error}")
+        return
+
+    try:
+        query = """
+            SELECT path, sidecar_path, duration_seconds
+            FROM media
+        """
+        parameters = ()
+        if not channel:
+            query += " WHERE duration_seconds >= ?"
+            parameters = (min_duration,)
+        query += " ORDER BY path"
+
+        for row in connection.execute(query, parameters):
+            sidecar_path = Path(row["sidecar_path"] or "")
+            if not sidecar_path.is_absolute():
+                sidecar_path = media_root / sidecar_path
+            metadata = {}
+
             if channel:
-                sidecar_path = Path(row['sidecar'])
-                if not sidecar_path.is_absolute():
-                    sidecar_path = media_root / sidecar_path
                 if not sidecar_path.is_file():
                     print(f"File Not Found, {sidecar_path}")
                     continue
-                if parse_sidecar(sidecar_path).get('channel') != channel:
+                metadata = parse_sidecar(sidecar_path)
+                if metadata.get('channel') != channel:
                     continue
 
-            duration_seconds = parse_duration(row['minutes'])
-
-            if catalog and row.get('catalog') != catalog:
-                continue
+            duration_seconds = int(row["duration_seconds"])
             if duration_seconds < min_duration:
                 continue
 
+            if not channel and sidecar_path.is_file():
+                try:
+                    metadata = parse_sidecar(sidecar_path)
+                except (OSError, UnicodeDecodeError) as error:
+                    print(f"Unable to read sidecar {sidecar_path}: {error}")
+
+            catalog_value = metadata.get("catalog", "N/A")
+            published_value = metadata.get("published", "No")
+            if catalog_value is None:
+                catalog_value = ""
+            if published_value is None:
+                published_value = ""
+            if catalog and str(catalog_value) != catalog:
+                continue
+
             results.append({
-                'media_file': row['path'],
-                'sidecar_file': row['sidecar'],
+                'media_file': row["path"],
+                'sidecar_file': row["sidecar_path"] or "",
                 'duration': str(timedelta(seconds=duration_seconds)),
-                'catalog': row.get('catalog', 'N/A'),
-                'published': row.get('published', 'No')
+                'catalog': catalog_value,
+                'published': published_value
             })
+    except sqlite3.Error as error:
+        print(f"Error: Unable to query media cache at {cache_path}: {error}")
+        return
+    finally:
+        connection.close()
 
     # Print results
     print("Media File\tSidecar File\tDuration\tCatalog\tPublished")
@@ -94,7 +124,11 @@ def main():
     parser.add_argument('--catalog', type=str, help="Filter by catalog code.")
     parser.add_argument('--channel', type=str, help="Filter by media sidecar channel.")
     parser.add_argument('--min-duration', type=int, default=600, help="Minimum duration in seconds (default: 10 minutes).")
-    parser.add_argument('--index', type=Path, help="Path to the index file (optional if --media-root is provided).")
+    parser.add_argument(
+        '--index',
+        type=Path,
+        help="Path to a SQLite media cache (defaults to .podcasthelper/media-cache.db).",
+    )
     parser.add_argument('--media-root', type=Path, required=True, help="Root directory for media files.")
 
     args = parser.parse_args()
