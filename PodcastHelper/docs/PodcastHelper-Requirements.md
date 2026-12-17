@@ -42,6 +42,7 @@ Make it easier to publish all relevant media and handling large files associated
 
 ## Requirements
 
+- If a file mentioned in cache doesn't exist, then skip it. Some podcast episodes don't end up remaining in the media root.
 
 - Use different scripts, so steps can be taken manually. Each script has a specific single purpose. All scripts read-write the sidecar following the same specifications.
 

@@ -48,6 +48,11 @@ These labels represent application tags for reference on other platforms. Use Gi
 - The standard for modules is camel case. For tool names it is kebab-case. Use snake_case for Python functions.
 - When setting up `python3 -m venv .venv` do so in root directory of scripting. This makes loading modules more consistent across overall installation.
 
+- In most cases, the manipulation of cache files and meta data to be later written in YAML front matter is best in Python modules `csv` and `PyYAML` rather than `pandas`.
+  - Use `pandas` if doing math or hashing of values. Use if doing any textual analysis, extracting, or external cross referencing.
+- Read files first with some kind of filter, such as checking the YAML front matter, then manipulate before writing to a sidecar. 
+  - Don't ingest everything when a `grep` type function would provide a smaller list.
+
 ## Warning
 
 Use these scripts at your own risk. Look over the code carefully. Some have hardcoded paths for this office environment. 

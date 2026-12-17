@@ -9,6 +9,13 @@
 ## Requirements
 
 
+- When using cache index, if a sidecar file doesn't not exist, then check if media file still exists.
+  - If media file and sidecar does not exist, then remove the reference in the cache. Update a `cacheupdate` date value.
+  - If the media file exists but the sidecar is missing, Recreate the media sidecar, then update the cache.
+  - If the media sidecar exists but the media file does not, remove the line from cache, however, do not change files on disk.
+
+- Within the media root, treat all media files as READ-ONLY and only write to or manipulate CSV and Markdown. Specifically the YAML front matter in the Markdown files.
+
 - Determine the media `created` date from the filename, or meta data in media. 
   - Write `created` date to media sidecar. 
   - Filename, `PXL_20261118_184412795.mp4` has format `PXL_YYYYMMDD_{SERIAL}.mp4` where the `YYYYMMDD` is the creation date.
