@@ -21,6 +21,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit, urlunsplit
 
 import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from scriptlib.markdown import (
     find_markdown_files,
     parse_yaml_front_matter,
@@ -36,7 +41,7 @@ FRONT_MATTER_PATTERN = None
 
 CACHE_COLUMNS = [
     "file", "file_key", "file_created", "file_modified", "last_scan",
-    "type", "channel", "catalog", "title", "source",
+    "type", "channel", "catalog", "platform", "title", "source",
     "url", "domain", "slug", "utm_source", "utm_medium",
     "utm_campaign", "utm_content", "utm_term", "valid",
 ]
@@ -50,11 +55,12 @@ def normalize_metadata_value(value):
     return str(value)
 
 
-def metadata_matches(metadata, yaml_type=None, channel=None, catalog=None):
+def metadata_matches(metadata, yaml_type=None, channel=None, catalog=None, platform=None):
     filters = (
         ("type", yaml_type),
         ("channel", channel),
         ("catalog", catalog),
+        ("platform", platform),
     )
     for key, expected in filters:
         if expected is None:
@@ -153,6 +159,7 @@ def scan_file(path_text_stat, filters, all_urls, root):
             "type": normalize_metadata_value(metadata.get("type")),
             "channel": normalize_metadata_value(metadata.get("channel")),
             "catalog": normalize_metadata_value(metadata.get("catalog")),
+            "platform": normalize_metadata_value(metadata.get("platform")),
             "title": normalize_metadata_value(metadata.get("title")),
             "source": source,
             "url": url,
@@ -204,7 +211,7 @@ def save_cache(frame, cache_path):
     frame.to_csv(cache_path, index=False, columns=CACHE_COLUMNS)
 
 
-def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=False,
+def build_inventory(root, yaml_type=None, channel=None, catalog=None, platform=None, all_urls=False,
                     workers=None, refresh=False, limit=None):
     root = root.resolve()
     if limit == 0:
@@ -238,12 +245,12 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
                 required_source = "all" if all_urls else "yaml"
                 cached = cached_file_rows(cache, relative_path, required_source, modified)
                 if not cached.empty:
-                    batch = apply_filters(cached, yaml_type, channel, catalog).to_dict("records")
+                    batch = apply_filters(cached, yaml_type, channel, catalog, platform).to_dict("records")
 
             if batch is None:
                 batch = scan_file(
                     path_text_stat,
-                    (yaml_type, channel, catalog),
+                    (yaml_type, channel, catalog, platform),
                     all_urls,
                     root,
                 )
@@ -277,7 +284,7 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
                     batches = executor.map(
                         scan_file,
                         inputs,
-                        [(yaml_type, channel, catalog)] * len(inputs),
+                        [(yaml_type, channel, catalog, platform)] * len(inputs),
                         [all_urls] * len(inputs),
                         [root] * len(inputs),
                     )
@@ -285,7 +292,7 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
                         records.extend(batch)
             else:
                 for item in inputs:
-                    records.extend(scan_file(item, (yaml_type, channel, catalog), all_urls, root))
+                    records.extend(scan_file(item, (yaml_type, channel, catalog, platform), all_urls, root))
 
     if records:
         frame = pd.DataFrame(records)
@@ -303,7 +310,7 @@ def build_inventory(root, yaml_type=None, channel=None, catalog=None, all_urls=F
     return frame
 
 
-def apply_filters(frame, yaml_type=None, channel=None, catalog=None):
+def apply_filters(frame, yaml_type=None, channel=None, catalog=None, platform=None):
     if frame.empty:
         return frame
 
@@ -320,6 +327,7 @@ def apply_filters(frame, yaml_type=None, channel=None, catalog=None):
         ("type", yaml_type),
         ("channel", channel),
         ("catalog", catalog),
+        ("platform", platform),
     ):
         if expected is not None:
             mask &= frame[column].map(lambda value, e=expected: matches(value, e))
@@ -348,6 +356,7 @@ def main():
     parser.add_argument("--yaml-type", help="Filter by YAML type")
     parser.add_argument("--channel", help="Filter by YAML channel")
     parser.add_argument("--catalog", help="Filter by YAML catalog")
+    parser.add_argument("--platform", help="Filter by YAML platform")
     parser.add_argument("--all-url", action="store_true",
                         help="Extract all HTTP(S) URLs from matching documents")
     parser.add_argument("--url-only", action="store_true",
@@ -384,12 +393,13 @@ def main():
         yaml_type=args.yaml_type,
         channel=args.channel,
         catalog=args.catalog,
+        platform=args.platform,
         all_urls=args.all_url,
         workers=args.workers,
         refresh=args.refresh,
         limit=args.limit,
     )
-    frame = apply_filters(frame, args.yaml_type, args.channel, args.catalog)
+    frame = apply_filters(frame, args.yaml_type, args.channel, args.catalog, args.platform)
     print_report(frame, columns)
 
 

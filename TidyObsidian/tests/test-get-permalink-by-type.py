@@ -15,6 +15,39 @@ SPEC.loader.exec_module(MODULE)
 
 
 class GetPermalinkByTypeTest(unittest.TestCase):
+    def test_filters_by_platform(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "spreaker.md").write_text(
+                "---\n"
+                "type: Podcast\n"
+                "channel: ISR\n"
+                "platform: Spreaker\n"
+                "permalink: https://www.spreaker.com/episode/49780953\n"
+                "---\n",
+                encoding="utf-8",
+            )
+            (root / "youtube.md").write_text(
+                "---\n"
+                "type: Podcast\n"
+                "channel: ISR\n"
+                "platform: YouTube\n"
+                "permalink: https://youtu.be/shgRvqyAlHc\n"
+                "---\n",
+                encoding="utf-8",
+            )
+
+            frame = MODULE.build_inventory(
+                root,
+                yaml_type="Podcast",
+                channel="ISR",
+                platform="Spreaker",
+                workers=1,
+            )
+
+            self.assertEqual(len(frame), 1)
+            self.assertEqual(frame.loc[0, "platform"], "Spreaker")
+
     def test_extracts_filtered_permalink_and_canonical(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

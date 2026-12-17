@@ -188,6 +188,25 @@ def platform_names(metadata: Dict[str, object]) -> List[str]:
     return list_value(metadata.get("platform"))
 
 
+def extract_spreaker_episode_id(permalink: str, metadata: Dict[str, object]) -> Optional[str]:
+    value = metadata.get("spreaker")
+    if value:
+        text = str(value).strip()
+        if text.isdigit():
+            return text
+        match = re.search(r"--(\d+)(?:/?$)|/episode/(\d+)(?:/?$)", text)
+        if match:
+            return next(group for group in match.groups() if group)
+
+    if not domain_matches(permalink, "spreaker.com"):
+        return None
+    parsed = urlsplit(permalink)
+    match = re.search(r"--(\d+)(?:/?$)|/episode/(\d+)(?:/?$)", parsed.path)
+    if match:
+        return next(group for group in match.groups() if group)
+    return None
+
+
 def extract_platform_value(platform: str, permalink: str, metadata: Dict[str, object]) -> Optional[str]:
     if platform.lower() == "youtube":
         for key in ("youtube", "youtube_slug"):
@@ -200,6 +219,8 @@ def extract_platform_value(platform: str, permalink: str, metadata: Dict[str, ob
         match = re.search(r"[?&]v=([^&#]+)", permalink)
         if match:
             return match.group(1)
+    if platform.lower() == "spreaker":
+        return extract_spreaker_episode_id(permalink, metadata)
     for key in ("spreaker", "rumble", "spotify", "odysee", "podcastaddict",
                 "applepodcast", "bitchute", "audible", "zoomclips"):
         if metadata.get(key):

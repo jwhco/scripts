@@ -12,6 +12,34 @@ SPEC.loader.exec_module(MODULE)
 
 
 class BuildPodcastSyndicationTests(unittest.TestCase):
+    def test_spreaker_episode_id_from_numeric_url(self):
+        metadata = {"platform": ["Spreaker"]}
+        value = MODULE.extract_platform_value(
+            "Spreaker",
+            "https://www.spreaker.com/episode/49780953",
+            metadata,
+        )
+        self.assertEqual(value, "49780953")
+
+    def test_spreaker_episode_id_from_slug_url(self):
+        metadata = {"platform": ["Spreaker"]}
+        value = MODULE.extract_platform_value(
+            "Spreaker",
+            "https://www.spreaker.com/episode/"
+            "one-exercise-that-guarantees-better-copy-conversion--53412860",
+            metadata,
+        )
+        self.assertEqual(value, "53412860")
+
+    def test_spreaker_episode_id_prefers_existing_metadata(self):
+        metadata = {"platform": ["Spreaker"], "spreaker": "56980702"}
+        value = MODULE.extract_platform_value(
+            "Spreaker",
+            "https://www.spreaker.com/episode/49780953",
+            metadata,
+        )
+        self.assertEqual(value, "56980702")
+
     def test_create_syndication_in_episode_directory(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
