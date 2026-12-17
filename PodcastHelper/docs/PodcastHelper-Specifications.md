@@ -40,15 +40,6 @@
 
 ## Technical
 
-
-### Cache File Composition
-
-- To save space in the cache file maintain the full path with file extention of the media file, plus the filename without an extension, as well as meta data.
--   The meta data includes date created, last modified, cache row update, and calculated fields like date derived from filename or metadata.
--   The cache lives in the root of the media library. It should be a hidden directory `.podcasthelper` so not to distract from directory structure.
--   Use `sqlite3` as the storage media (as bottlenecks have developed with CSV). Needs safe concurrent reads, incremental updates, and fast string filtering.
--   The same cache system will be used by all tools in the PodcastHelper suite, holding details to know the current state of a podcast episode from the media file.
-
 ### List Output
 
 When returning a list of media files, standardize format.

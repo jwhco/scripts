@@ -1,0 +1,82 @@
+# Media Cache Specification
+
+
+## Purpose
+
+- Define the shared media cache mechanism for the Podcast Helper tool. 
+- Consistently store and access details about media with cache in media root.
+- A portable way to know what is on a large disk without reading all the files.
+
+## Functional
+
+- A `media-cache.py` script is used for cache maintainance and integrity checking only.
+  - Maintainance includes compacting, reindexing, and removing specific records. Use `--check-maintain` CLI argument.
+  - Integrity checking includes determining if media metadata is incoded correctly.  Use `--check-integrity` CLI argument.
+
+
+- When writing in other documentation, the media cache will be described as such. Media cache, or `media-cache`, or `media index` are all the same.
+
+- The goal is save concurrent reads, proper locking for writing. Some kind of queing mechanism for writes.
+- Zero start up load. There are tens of thousands of markdown sidecar and media files.
+- Incremental changes when possible, write changes to the media cache rather than keeping all records in memory.
+- Fast string filtering build into reading of media cache. Streamline comparaisons and finds in the record set.
+- Maintain compact storage with very few external dependencies. Store YAML fields without taking up a lot of space.
+
+## Technical
+
+
+
+### Cache File Composition
+
+- To save space in the cache file maintain the full path with file extention of the media file, plus the filename without an extension, as well as meta data.
+-   The meta data includes date created, last modified, cache row update, and calculated fields like date derived from filename or metadata.
+
+-   Use `sqlite3` as the storage media (as bottlenecks have developed with CSV). Needs safe concurrent reads, incremental updates, and fast string filtering.
+-   The same cache system will be used by all tools in the PodcastHelper suite, holding details to know the current state of a podcast episode from the media file.
+- The best key is the root relative path of a media file. 
+  - Example, `basename.mp4` has key as `basename`, which may not be unique across a media library. 
+  - However, `path/basename.mp4` is a unique expression of that media file. A hash of string is slower than comparing the string in Python.
+  - This assumes media file stay in the same place relative to the root. That those files are not moved around or renamed.
+  - Due to the size of media files hashing every file would be a lot of processor and reads. Don't do it.
+
+### Key Design Tricks for Speed
+
+1. WITHOUT ROWID: Because your primary key is the file path (a string), adding WITHOUT ROWID stores the data directly in the primary key B-tree, cutting disk space and lookup times roughly in half.
+2. Pipe-delimited tags (|tag1|tag2|): Wrapping tags in pipes allows fast, exact substring matching in SQL (WHERE tags LIKE '%|draft|%') without false positives (like matching drafting when searching for draft).
+3. JSON column (extra_meta): Store less common YAML front matter or media dimensions/EXIF in a JSON string. Python's json.loads() is extremely fast, and SQLite's built-in json_extract() lets tools query nested fields directly in SQL when needed.
+4. Batch your writes: When scanning the 35K files, collect your updates into a list of tuples and execute them inside a single with conn: transaction using executemany(). Updating 35,000 rows in one transaction takes ~0.1 seconds.
+
+### Name And Location
+
+-   The cache lives in the root of the media library. It should be a hidden directory `.podcasthelper` so not to distract from directory structure.
+
+```bash
+.podcasthelper/media-cache.db
+.podcasthelper/media-cache.db-wal
+.podcasthelper/media-cache.db-shm
+```
+
+- The sqlite files can be ignored by any version control system. They can be easily be rebuilt with tools. 
+
+
+## Functional
+
+
+- Maintain dates in rows that define when the row was updated, when the media files and sidecars were updated.
+  - This is to save time on disk reads, only updating older information. 
+  - To prevent multiple parts of the tools running concurrently from needlessly updating cache entries.
+
+## Tool Interaction With Cache
+
+- Any tool that uses `--update-cache` will execute specific task relevant to the tool, then only update those elements in cache.
+  - Every tool will have its own rules about what consitutes as good cache entry related to that tool.
+  - These functions are used by the `PodcastHelper/media-cache.py --check-logic` which is the only function looking at data.
+  - Individual supporting tools like `discover.py` and `inventory.py` can only check then modify what they own in the scope of the tool.
+
+### Types of Cache Values
+
+- Each tool can put different values in cache. Exchanging values between tools and sessions is done in the cache.
+- Every row has `cache_created`, `cache_modified`, and `cache_state` to improve multiple tool interactions.
+- Maintain a library for these functions that can be used across tools. Every tool uses the same functions.
+
+/EOF/
