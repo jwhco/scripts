@@ -45,12 +45,7 @@
 
 - Attaching an external drive of media, a User wants to quickly find media suitable for podcast episodes. Pure discovery.
     - Run,  `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/` to scan the device, create media sidecar, and extract relevant metadata.
-
-
     - Once discovered, the User can start uploading materials
-
-
-
 
 - A channel manager receives an external drive with recent media. Use script to find eligible podcast media. User is starting the enhancement of media sidecar.
   - Run, `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/ --limit 100` to create relevant media sidecar. Another tool `inventory.py` is used to report.

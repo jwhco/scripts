@@ -64,6 +64,12 @@ def get_media(connection: sqlite3.Connection, path: str) -> sqlite3.Row | None:
     ).fetchone()
 
 
+def remove_media(connection: sqlite3.Connection, path: str) -> None:
+    """Remove a media row by its root-relative path."""
+    with connection:
+        connection.execute("DELETE FROM media WHERE path = ?", (path,))
+
+
 def upsert_media(
     connection: sqlite3.Connection, records: list[tuple[object, ...]]
 ) -> None:

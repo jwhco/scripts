@@ -8,7 +8,11 @@ from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "discover.py"
 SPEC = importlib.util.spec_from_file_location("discover", SCRIPT)
+if SPEC is None:
+    raise ImportError(f"Unable to load {SCRIPT}")
 MODULE = importlib.util.module_from_spec(SPEC)
+if SPEC.loader is None:
+    raise ImportError(f"Unable to load {SCRIPT}")
 SPEC.loader.exec_module(MODULE)
 
 
@@ -42,6 +46,9 @@ class DiscoverCacheTests(unittest.TestCase):
                     FROM media ORDER BY path
                     """
                 ).fetchall()
+                cached_paths = connection.execute(
+                    "SELECT path FROM media ORDER BY path"
+                ).fetchall()
                 table_sql = connection.execute(
                     "SELECT sql FROM sqlite_master WHERE name = 'media'"
                 ).fetchone()[0]
@@ -49,17 +56,6 @@ class DiscoverCacheTests(unittest.TestCase):
             self.assertEqual(
                 rows,
                 [
-                    (
-                        "audio/short.wav",
-                        "short",
-                        ".wav",
-                        20,
-                        "audio/short.md",
-                        None,
-                        "discovered",
-                        "||",
-                        "{}",
-                    ),
                     (
                         "events/PXL_20261118_184412795.mp4",
                         "PXL_20261118_184412795",
@@ -72,6 +68,9 @@ class DiscoverCacheTests(unittest.TestCase):
                         "{}",
                     ),
                 ],
+            )
+            self.assertEqual(
+                cached_paths, [("events/PXL_20261118_184412795.mp4",)]
             )
             self.assertIn("WITHOUT ROWID", table_sql)
             self.assertTrue(
@@ -101,6 +100,66 @@ class DiscoverCacheTests(unittest.TestCase):
                     ("episode.mp4",),
                 ).fetchone()
             self.assertEqual(row, (900, "episode.md"))
+
+    def test_removes_existing_below_threshold_cache_rows(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            media = root / "short.mp4"
+            media.write_bytes(b"short media")
+            stat_result = media.stat()
+            timestamp = "2026-01-01T00:00:00+00:00"
+            connection = MODULE.media_cache.connect(root)
+            try:
+                MODULE.media_cache.upsert_media(
+                    connection,
+                    [
+                        (
+                            "short.mp4",
+                            "short",
+                            ".mp4",
+                            20,
+                            "short.md",
+                            None,
+                            timestamp,
+                            stat_result.st_mtime_ns,
+                            stat_result.st_size,
+                            timestamp,
+                            timestamp,
+                            "discovered",
+                            "||",
+                            "{}",
+                        )
+                    ],
+                )
+            finally:
+                connection.close()
+
+            with patch.object(MODULE, "ffprobe_duration") as probe:
+                self.assertEqual(MODULE.discover(root, min_duration=600), 0)
+
+            probe.assert_not_called()
+            with sqlite3.connect(root / ".podcasthelper" / "media-cache.db") as connection:
+                count = connection.execute(
+                    "SELECT COUNT(*) FROM media WHERE path = ?", ("short.mp4",)
+                ).fetchone()[0]
+            self.assertEqual(count, 0)
+            self.assertFalse((root / "short.md").exists())
+
+    def test_recreates_missing_sidecar_for_unchanged_eligible_media(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            media = root / "episode.mp4"
+            media.write_bytes(b"media")
+            sidecar = root / "episode.md"
+
+            with patch.object(MODULE, "ffprobe_duration", return_value=900) as probe:
+                self.assertEqual(MODULE.discover(root), 0)
+                sidecar.unlink()
+                self.assertEqual(MODULE.discover(root), 0)
+
+            self.assertEqual(probe.call_count, 1)
+            self.assertIn("filename: \"episode.mp4\"", sidecar.read_text(encoding="utf-8"))
+            self.assertIn("duration: 0:15:00", sidecar.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

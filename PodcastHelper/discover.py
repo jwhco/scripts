@@ -119,6 +119,7 @@ def discover(
     scanned = 0
     refreshed = 0
     unchanged = 0
+    ineligible_removed = 0
     sidecars_created = 0
     pending_records: list[tuple[object, ...]] = []
 
@@ -152,6 +153,18 @@ def discover(
                         unchanged += 1
                     else:
                         duration = ffprobe_duration(media_path)
+
+                    if duration < min_duration:
+                        if cached is not None:
+                            media_cache.remove_media(connection, relative_path)
+                            ineligible_removed += 1
+                        continue
+
+                    if not (
+                        cached is not None
+                        and cached["media_mtime_ns"] == stat_result.st_mtime_ns
+                        and cached["media_size"] == stat_result.st_size
+                    ):
                         timestamp = datetime.now(timezone.utc).isoformat(
                             timespec="seconds"
                         )
@@ -177,9 +190,7 @@ def discover(
                         )
                         refreshed += 1
 
-                    if duration >= min_duration and create_sidecar(
-                        sidecar_path, relative_path, duration
-                    ):
+                    if create_sidecar(sidecar_path, relative_path, duration):
                         sidecars_created += 1
 
                     if len(pending_records) >= BATCH_SIZE:
@@ -200,7 +211,8 @@ def discover(
 
     print(
         f"Scanned {scanned} media files; added or refreshed {refreshed}, "
-        f"unchanged {unchanged}, created {sidecars_created} sidecars "
+        f"unchanged {unchanged}, removed {ineligible_removed} below-threshold "
+        f"cache rows, created {sidecars_created} sidecars "
         f"(cache: {media_root / media_cache.CACHE_DIRECTORY / media_cache.CACHE_FILENAME})"
     )
     return 0
