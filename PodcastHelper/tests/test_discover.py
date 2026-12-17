@@ -1,10 +1,7 @@
-import csv
 import importlib.util
-import io
+import sqlite3
 import tempfile
 import unittest
-from contextlib import redirect_stdout
-from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,63 +13,94 @@ SPEC.loader.exec_module(MODULE)
 
 
 class DiscoverCacheTests(unittest.TestCase):
-    def test_update_cache_reconciles_references_without_deleting_media(self):
+    def test_builds_sqlite_cache_and_sidecars_for_supported_media(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            existing_media = root / "existing.mp4"
-            existing_media.write_bytes(b"media remains unchanged")
-            (root / "existing.md").write_text(
-                "---\nfilename: existing.mp4\n---\n", encoding="utf-8"
-            )
-            missing_sidecar_media = root / "missing-sidecar.mp4"
-            missing_sidecar_media.write_bytes(b"also remains unchanged")
-            unindexed_media = root / "unindexed.mp4"
-            unindexed_media.write_bytes(b"not added during cache update")
-            stale_sidecar = root / "deleted-media.md"
-            stale_sidecar.write_text("Keep this file.", encoding="utf-8")
+            dated_media = root / "events" / "PXL_20261118_184412795.mp4"
+            short_media = root / "audio" / "short.wav"
+            dated_media.parent.mkdir()
+            short_media.parent.mkdir()
+            dated_media.write_bytes(b"video")
+            short_media.write_bytes(b"audio")
+            (root / "notes.txt").write_text("not media", encoding="utf-8")
 
-            index = root / "index.csv"
-            with index.open("w", newline="", encoding="utf-8") as file:
-                writer = csv.writer(file)
-                writer.writerow(["path", "minutes", "sidecar"])
-                writer.writerow(["existing.mp4", "1200", "existing.md"])
-                writer.writerow([
-                    "missing-sidecar.mp4", "1200", "missing-sidecar.md"
-                ])
-                writer.writerow(["deleted-media.mp4", "1200", "deleted-media.md"])
-
-            output = io.StringIO()
-            with patch.object(MODULE, "ffprobe_duration", return_value=1234) as probe:
-                with redirect_stdout(output):
-                    result = MODULE.discover(
-                        root,
-                        min_duration=600,
-                        index_file=index,
-                        update_cache=True,
-                    )
+            with patch.object(
+                MODULE, "ffprobe_duration", side_effect=[20, 1200]
+            ) as probe:
+                result = MODULE.discover(root, min_duration=600)
 
             self.assertEqual(result, 0)
-            self.assertEqual(probe.call_count, 1)
-            self.assertIn("Removing missing media reference from cache", output.getvalue())
-            self.assertEqual(existing_media.read_bytes(), b"media remains unchanged")
-            self.assertEqual(
-                missing_sidecar_media.read_bytes(), b"also remains unchanged"
-            )
-            self.assertEqual(stale_sidecar.read_text(encoding="utf-8"), "Keep this file.")
-            self.assertTrue(unindexed_media.exists())
-            self.assertTrue((root / "missing-sidecar.md").is_file())
-            self.assertIn("duration: 0:20:34", (root / "missing-sidecar.md").read_text(
-                encoding="utf-8"
-            ))
+            self.assertEqual(probe.call_count, 2)
+            cache_path = root / ".podcasthelper" / "media-cache.db"
+            self.assertTrue(cache_path.is_file())
+            with sqlite3.connect(cache_path) as connection:
+                rows = connection.execute(
+                    """
+                    SELECT path, filename, extension, duration_seconds,
+                           sidecar_path, media_created, cache_state, tags,
+                           extra_meta
+                    FROM media ORDER BY path
+                    """
+                ).fetchall()
+                table_sql = connection.execute(
+                    "SELECT sql FROM sqlite_master WHERE name = 'media'"
+                ).fetchone()[0]
 
-            with index.open("r", newline="", encoding="utf-8") as file:
-                reader = csv.DictReader(file)
-                rows = list(reader)
             self.assertEqual(
-                [row["path"] for row in rows],
-                ["existing.mp4", "missing-sidecar.mp4"],
+                rows,
+                [
+                    (
+                        "audio/short.wav",
+                        "short",
+                        ".wav",
+                        20,
+                        "audio/short.md",
+                        None,
+                        "discovered",
+                        "||",
+                        "{}",
+                    ),
+                    (
+                        "events/PXL_20261118_184412795.mp4",
+                        "PXL_20261118_184412795",
+                        ".mp4",
+                        1200,
+                        "events/PXL_20261118_184412795.md",
+                        "2026-11-18",
+                        "discovered",
+                        "||",
+                        "{}",
+                    ),
+                ],
             )
-            self.assertTrue(all(row["cacheupdate"] == date.today().isoformat() for row in rows))
+            self.assertIn("WITHOUT ROWID", table_sql)
+            self.assertTrue(
+                (root / "events" / "PXL_20261118_184412795.md").is_file()
+            )
+            self.assertFalse((root / "audio" / "short.md").exists())
+
+    def test_unchanged_files_are_not_reprobed_or_existing_sidecars_replaced(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            media = root / "episode.mp4"
+            media.write_bytes(b"media")
+            sidecar = root / "episode.md"
+            sidecar.write_text("Human-authored notes.\n", encoding="utf-8")
+
+            with patch.object(MODULE, "ffprobe_duration", return_value=900) as probe:
+                self.assertEqual(MODULE.discover(root), 0)
+                self.assertEqual(MODULE.discover(root), 0)
+
+            self.assertEqual(probe.call_count, 1)
+            self.assertEqual(
+                sidecar.read_text(encoding="utf-8"), "Human-authored notes.\n"
+            )
+            with sqlite3.connect(root / ".podcasthelper" / "media-cache.db") as connection:
+                row = connection.execute(
+                    "SELECT duration_seconds, sidecar_path FROM media WHERE path = ?",
+                    ("episode.mp4",),
+                ).fetchone()
+            self.assertEqual(row, (900, "episode.md"))
 
 
 if __name__ == "__main__":

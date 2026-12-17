@@ -1,343 +1,235 @@
 #!/usr/bin/env python3
-"""
-Discover MP4 files longer than a threshold and create sidecar markdown files.
-
-Usage: 
-
-    python3 discover.py --media-root /path/to/media --min-duration 600 --limit 100
-
-This script requires `ffprobe` (from ffmpeg) on PATH to measure durations.
-"""
+"""Build or extend the SQLite media cache for a media library."""
 
 from __future__ import annotations
 
 import argparse
-import csv
+import json
 import os
-import shlex
+import re
+import sqlite3
 import subprocess
-from datetime import date, timedelta
+import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional
 
-CACHE_FIELDS = ['path', 'minutes', 'sidecar', 'cacheupdate']
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scriptlib import media_cache
 
 
-def ffprobe_duration(path: Path) -> Optional[int]:
+MEDIA_EXTENSIONS = {
+    ".aac", ".aif", ".aiff", ".avi", ".flac", ".flv", ".m4a", ".m4v",
+    ".mkv", ".mov", ".mp3", ".mpg", ".mpeg", ".mp4", ".ogg", ".opus",
+    ".wav", ".webm", ".wma", ".wmv", ".3gp",
+}
+BATCH_SIZE = 500
+
+
+def ffprobe_duration(path: Path) -> int:
+    """Return media duration in seconds, or raise an explicit probe error."""
     try:
-        res = subprocess.run([
-            "ffprobe",
-            "-v",
-            "error",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1:nokey=1",
-            str(path),
-        ], capture_output=True, text=True, check=False)
-        out = res.stdout.strip()
-        if not out:
-            return 0
-        # round to nearest second
-        return int(round(float(out)))
-    except FileNotFoundError:
-        raise RuntimeError("ffprobe not found; please install ffmpeg and ensure ffprobe is on PATH")
-
-
-def strip_leading_front_matter(text: str) -> str:
-    # If the file begins with a YAML front matter block (--- newline ... --- newline), remove it.
-    lines = text.splitlines(True)
-    i = 0
-    # skip optional BOM or blank lines until first non-empty
-    if i < len(lines) and lines[i].lstrip().startswith('\ufeff'):
-        lines[i] = lines[i].lstrip('\ufeff')
-    if i < len(lines) and lines[i].strip() == '---':
-        # find closing --- on its own line
-        i += 1
-        while i < len(lines) and lines[i].strip() != '---':
-            i += 1
-        # skip the closing --- if present
-        if i < len(lines) and lines[i].strip() == '---':
-            i += 1
-            # skip a single following blank line
-            if i < len(lines) and lines[i].strip() == '':
-                i += 1
-            return ''.join(lines[i:])
-    return ''.join(lines)
-
-
-def write_sidecar(sidecar_path: Path, rel_media: str, duration: int):
-    sidecar_path.parent.mkdir(parents=True, exist_ok=True)
-    if sidecar_path.exists():
-        # Read existing content and remove leading front matter (first block only)
-        old = sidecar_path.read_text(encoding="utf-8", errors="ignore")
-        body = strip_leading_front_matter(old)
-    else:
-        body = ""
-
-    # Convert duration to HH:mm:ss format
-    duration_human_readable = str(timedelta(seconds=duration))
-
-    header = f"---\nfilename: \"{rel_media}\"\nduration: {duration_human_readable}\n---\n\n"
-    sidecar_path.write_text(header + body, encoding="utf-8")
-
-
-def update_cache_index(media_root: Path, index_file: Path) -> int:
-    """Reconcile cache entries with existing media and sidecar files."""
-    if not index_file.is_file():
-        print(f"Index file not found: {index_file}")
-        return 2
-
-    with index_file.open('r', newline='', encoding='utf-8') as f:
-        reader = csv.DictReader(f)
-        fieldnames = reader.fieldnames
-        if not fieldnames or not {'path', 'minutes', 'sidecar'}.issubset(fieldnames):
-            print("Index file must contain path, minutes, and sidecar columns.")
-            return 1
-        cached_rows = list(reader)
-
-    if 'cacheupdate' not in fieldnames:
-        fieldnames.append('cacheupdate')
-
-    cacheupdate = date.today().isoformat()
-    valid_rows = []
-    sidecars_to_create = []
-    removed_count = 0
-
-    for row in cached_rows:
-        media_path = Path(row['path'])
-        if not media_path.is_absolute():
-            media_path = media_root / media_path
-        if not media_path.is_file():
-            print(f"Removing missing media reference from cache: {media_path}")
-            removed_count += 1
-            continue
-
-        sidecar_reference = row.get('sidecar') or str(
-            Path(row['path']).with_suffix('.md')
+        result = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
         )
-        sidecar_path = Path(sidecar_reference)
-        if not sidecar_path.is_absolute():
-            sidecar_path = media_root / sidecar_path
+    except FileNotFoundError as error:
+        raise RuntimeError(
+            "ffprobe not found; install ffmpeg and ensure ffprobe is on PATH"
+        ) from error
 
-        if not sidecar_path.is_file():
-            try:
-                duration = ffprobe_duration(media_path)
-            except RuntimeError as e:
-                print(f"ERROR: {e}")
-                return 1
-            if duration is None:
-                duration = 0
-            row['minutes'] = str(duration)
-            sidecars_to_create.append(
-                (sidecar_path, row['path'], duration)
-            )
+    output = result.stdout.strip()
+    if result.returncode:
+        detail = result.stderr.strip() or "ffprobe could not read the file"
+        raise RuntimeError(f"Unable to read media duration for {path}: {detail}")
+    if not output:
+        return 0
+    try:
+        return max(0, int(round(float(output))))
+    except (OverflowError, ValueError) as error:
+        raise RuntimeError(
+            f"ffprobe returned an invalid duration for {path}: {output}"
+        ) from error
 
-        row['sidecar'] = sidecar_reference
-        row['cacheupdate'] = cacheupdate
-        valid_rows.append(row)
 
-    for sidecar_path, media_reference, duration in sidecars_to_create:
-        write_sidecar(sidecar_path, media_reference, duration)
+def filename_created(filename: str) -> str | None:
+    """Read the creation date from the documented PXL_YYYYMMDD filename form."""
+    match = re.match(r"^PXL_(\d{8})_", filename, re.IGNORECASE)
+    if not match:
+        return None
+    try:
+        return datetime.strptime(match.group(1), "%Y%m%d").date().isoformat()
+    except ValueError:
+        return None
 
-    tmp_index_file = index_file.with_suffix('.tmp')
-    with tmp_index_file.open('w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(valid_rows)
-    tmp_index_file.replace(index_file)
 
-    print(
-        f"Updated {len(valid_rows)} cache entries, recreated "
-        f"{len(sidecars_to_create)} sidecars, removed {removed_count} "
-        f"missing media references (index: {index_file})"
+def create_sidecar(sidecar_path: Path, relative_media_path: str, duration: int) -> bool:
+    """Create a sidecar for eligible media without replacing existing notes."""
+    sidecar_path.parent.mkdir(parents=True, exist_ok=True)
+    content = (
+        "---\n"
+        f"filename: {json.dumps(relative_media_path, ensure_ascii=False)}\n"
+        f"duration: {timedelta(seconds=duration)}\n"
+        "---\n\n"
     )
-    return 0
+    try:
+        with sidecar_path.open("x", encoding="utf-8") as sidecar:
+            sidecar.write(content)
+    except FileExistsError:
+        return False
+    return True
 
 
 def discover(
     media_root: Path,
-    min_duration: int,
-    index_file: Path,
-    append: bool = False,
-    limit: Optional[int] = None,
-    rebuild_cache: bool = False,
-    update_cache: bool = False
-):
+    min_duration: int = 600,
+    limit: int | None = None,
+) -> int:
+    """Scan supported media and add its metadata to the root's SQLite cache."""
     media_root = media_root.resolve()
-    if update_cache:
-        if rebuild_cache:
-            print("ERROR: --update-cache and --rebuild-cache cannot be used together.")
-            return 2
-        return update_cache_index(media_root, index_file)
-
-    rows = []
-    count = 0  # Counter to track the number of processed files
-
-    # Define a set of common audio and video file extensions
-    COMMON_MEDIA_EXTENSIONS = {'.mp4', '.mov', '.avi', '.mkv', '.flv', '.wmv', '.mp3', '.wav', '.aac', '.flac', '.ogg', '.m4a'}
-
-    # Initialize cached_files to avoid NameError
-    cached_files = {}
-
-    # Load existing cache if not rebuilding
-    if not rebuild_cache and index_file.exists():
-        with index_file.open('r', newline='', encoding='utf-8') as f:
-            reader = csv.DictReader(f)
-            cached_files = {row['path']: row for row in reader}
-
-    for root, dirs, files in os.walk(media_root):
-        for fn in files:
-            # Check if the file has a common media extension (case-insensitive)
-            if not any(fn.lower().endswith(ext) for ext in COMMON_MEDIA_EXTENSIONS):
-                continue
-            full = Path(root) / fn
-            rel = str(full.relative_to(media_root))
-
-            # Skip files already in the cache
-            if rel in cached_files:
-                continue
-
-            try:
-                dur = ffprobe_duration(full)
-            except RuntimeError as e:
-                print(f"ERROR: {e}")
-                return 1
-            if dur is None:
-                dur = 0
-            if dur >= min_duration:
-                sidecar = full.with_suffix('.md')
-                write_sidecar(sidecar, rel, dur)
-                rows.append((
-                    rel,
-                    str(dur),
-                    str(sidecar.relative_to(media_root)),
-                    date.today().isoformat()
-                ))
-
-                count += 1
-                if limit is not None and count >= limit:
-                    print(f"Limit of {limit} media files reached. Stopping discovery.")
-                    break
-        if limit is not None and count >= limit:
-            break
-
-    # Write new rows to a temporary file
-    tmp_index_file = index_file.with_suffix('.tmp')
-    with tmp_index_file.open('w', newline='', encoding='utf-8') as f:
-        w = csv.writer(f)
-        w.writerow(CACHE_FIELDS)
-        for row in cached_files.values():
-            w.writerow([
-                row['path'],
-                row['minutes'],
-                row['sidecar'],
-                row.get('cacheupdate', '')
-            ])
-        for r in rows:
-            w.writerow(r)
-
-    # Replace the original index file with the updated one
-    tmp_index_file.replace(index_file)
-
-    print(f"Discovered {len(rows)} new media files (index: {index_file})")
-    return 0
-
-
-def discover_file(file_path: Path, min_duration: int, index_file: Optional[Path] = None, append: bool = False, media_root: Optional[Path] = None):
-    full = file_path.resolve()
-    if not full.exists():
-        print(f"File not found: {full}")
+    if not media_root.is_dir():
+        print(f"Media root is not a directory: {media_root}", file=sys.stderr)
         return 2
-    if not any(full.suffix.lower() == ext for ext in COMMON_MEDIA_EXTENSIONS):
-        print(f"Skipping non-media file: {full}")
-        return 3
+    if min_duration < 0:
+        print("--min-duration must be zero or greater", file=sys.stderr)
+        return 2
+    if limit is not None and limit < 1:
+        print("--limit must be greater than zero", file=sys.stderr)
+        return 2
+
     try:
-        dur = ffprobe_duration(full)
-    except RuntimeError as e:
-        print(f"ERROR: {e}")
+        connection = media_cache.connect(media_root)
+    except (OSError, sqlite3.Error) as error:
+        print(f"Unable to open media cache: {error}", file=sys.stderr)
         return 1
-    if dur is None:
-        dur = 0
-    if dur < min_duration:
-        print(f"File duration {dur}s shorter than min {min_duration}s; skipping")
-        return 0
 
-    # Determine filename field: relative to media_root if provided, else absolute path
-    if media_root:
-        try:
-            rel = str(full.relative_to(media_root.resolve()))
-        except Exception:
-            rel = str(full)
-    else:
-        rel = str(full)
+    scanned = 0
+    refreshed = 0
+    unchanged = 0
+    sidecars_created = 0
+    pending_records: list[tuple[object, ...]] = []
 
-    sidecar = full.with_suffix('.md')
-    write_sidecar(sidecar, rel, dur)
+    try:
+        def raise_walk_error(error: OSError) -> None:
+            raise error
 
-    if index_file:
-        try:
-            side_rel = str(sidecar.relative_to(media_root)) if media_root else str(sidecar)
-        except ValueError:
-            side_rel = str(sidecar)
-        new_row = {
-            'path': rel,
-            'minutes': str(dur),
-            'sidecar': side_rel,
-            'cacheupdate': date.today().isoformat()
-        }
-        existing_rows = []
-        fieldnames = CACHE_FIELDS.copy()
-        if append and index_file.exists():
-            with index_file.open('r', newline='', encoding='utf-8') as f:
-                reader = csv.DictReader(f)
-                existing_rows = list(reader)
-                if reader.fieldnames:
-                    fieldnames = list(reader.fieldnames)
-                    for field in CACHE_FIELDS:
-                        if field not in fieldnames:
-                            fieldnames.append(field)
-            for row in existing_rows:
-                row.setdefault('cacheupdate', '')
-        existing_rows.append(new_row)
-        with index_file.open('w', newline='', encoding='utf-8') as f:
-            writer = csv.DictWriter(f, fieldnames=fieldnames)
-            writer.writeheader()
-            writer.writerows(existing_rows)
+        for root, directories, filenames in os.walk(
+            media_root, onerror=raise_walk_error
+        ):
+            directories.sort()
+            for filename in sorted(filenames):
+                media_path = Path(root) / filename
+                if media_path.suffix.lower() not in MEDIA_EXTENSIONS:
+                    continue
+                if limit is not None and scanned >= limit:
+                    break
 
-    print(f"Processed file: {full} (duration: {dur}s, sidecar: {sidecar})")
+                scanned += 1
+                relative_path = media_path.relative_to(media_root).as_posix()
+                sidecar_path = media_path.with_suffix(".md")
+                try:
+                    stat_result = media_path.stat()
+                    cached = media_cache.get_media(connection, relative_path)
+                    if (
+                        cached is not None
+                        and cached["media_mtime_ns"] == stat_result.st_mtime_ns
+                        and cached["media_size"] == stat_result.st_size
+                    ):
+                        duration = cached["duration_seconds"]
+                        unchanged += 1
+                    else:
+                        duration = ffprobe_duration(media_path)
+                        timestamp = datetime.now(timezone.utc).isoformat(
+                            timespec="seconds"
+                        )
+                        pending_records.append(
+                            (
+                                relative_path,
+                                media_path.stem,
+                                media_path.suffix.lower(),
+                                duration,
+                                sidecar_path.relative_to(media_root).as_posix(),
+                                filename_created(media_path.name),
+                                datetime.fromtimestamp(
+                                    stat_result.st_mtime, timezone.utc
+                                ).isoformat(timespec="microseconds"),
+                                stat_result.st_mtime_ns,
+                                stat_result.st_size,
+                                cached["cache_created"] if cached else timestamp,
+                                timestamp,
+                                "discovered",
+                                "||",
+                                "{}",
+                            )
+                        )
+                        refreshed += 1
+
+                    if duration >= min_duration and create_sidecar(
+                        sidecar_path, relative_path, duration
+                    ):
+                        sidecars_created += 1
+
+                    if len(pending_records) >= BATCH_SIZE:
+                        media_cache.upsert_media(connection, pending_records)
+                        pending_records.clear()
+                except (OSError, RuntimeError, sqlite3.Error) as error:
+                    print(f"ERROR: {error}", file=sys.stderr)
+                    return 1
+            if limit is not None and scanned >= limit:
+                break
+
+        media_cache.upsert_media(connection, pending_records)
+    except (OSError, sqlite3.Error) as error:
+        print(f"Unable to scan media or update cache: {error}", file=sys.stderr)
+        return 1
+    finally:
+        connection.close()
+
+    print(
+        f"Scanned {scanned} media files; added or refreshed {refreshed}, "
+        f"unchanged {unchanged}, created {sidecars_created} sidecars "
+        f"(cache: {media_root / media_cache.CACHE_DIRECTORY / media_cache.CACHE_FILENAME})"
+    )
     return 0
 
 
-def main():
-    p = argparse.ArgumentParser(description="Discover MP4s and create sidecar markdown files")
-    p.add_argument('--media-root', required=True)
-    p.add_argument('--min-duration', type=int, default=600)
-    p.add_argument('--index', default='index.csv')
-    p.add_argument('--limit', type=int, help="Limit the number of media files to process")
-    cache_options = p.add_mutually_exclusive_group()
-    cache_options.add_argument('--rebuild-cache', action='store_true', help="Rebuild the cache and process all media files")
-    cache_options.add_argument('--update-cache', action='store_true', help="Check cached media and sidecar references")
-    args = p.parse_args()
-
-    media_root = Path(args.media_root)
-    index_file = media_root / args.index  # Place index.csv in the media root
-
-    if not media_root.exists():
-        print(f"Media root {media_root} does not exist")
-        raise SystemExit(2)
-
-    raise SystemExit(discover(
-        media_root,
-        args.min_duration,
-        index_file,
-        limit=args.limit,
-        rebuild_cache=args.rebuild_cache,
-        update_cache=args.update_cache
-    ))
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build or extend the SQLite media cache."
+    )
+    parser.add_argument(
+        "--media-root",
+        required=True,
+        type=Path,
+        help="Media library root; the cache is created inside it.",
+    )
+    parser.add_argument(
+        "--min-duration",
+        type=int,
+        default=600,
+        help="Create sidecars for media at least this many seconds long (default: 600).",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        help="Maximum number of supported media files to scan.",
+    )
+    args = parser.parse_args()
+    raise SystemExit(discover(args.media_root, args.min_duration, args.limit))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
