@@ -8,6 +8,9 @@
 
 ## Requirements
 
+- Use multithreading (concurrent.futures.ThreadPoolExecutor) will significantly speed up building media sidecars, provided you keep the threads focused on disk I/O (reading file headers and computing partial hashes) while funneling all SQLite writes through a single thread.
+  - Focus multithreading on reading and assembling metadata from media files. Only a few at at time. Parallel reading, single-thread batch write.
+  - Write batches with a single thread. Queue up the reads, then after a handful of operations write, then start back collecting metadata again.
 
 - When using cache index, if a sidecar file doesn't not exist, then check if media file still exists.
   - If media file and sidecar does not exist, then remove the reference in the cache. Update a `cacheupdate` date value in cache file.
