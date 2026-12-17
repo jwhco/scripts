@@ -2,7 +2,7 @@
 
 ## Purpose
 
-- Transform `type: Podcast` markdown sidecar content into `type: Syndication` files with YAML front matter. Extacting from the original as much detail to reduce manual editing.
+- Transform `type: Podcast` markdown sidecar content into `type: Syndication` files with YAML front matter. Extracting from the original as much detail to reduce manual editing.
 - Be able to refresh existing `type: Syndication` for matching `permalink:` to centralize map for future analysis and auditing of show notes.
   - There will be one `type: Syndication` sidecar per original `type: Podcast` episode sidecar. 
 - Show notes are critical to provide a map of content for audio and video podcast episodes. As well as to highlight key points, map Named Entity Recognition (NER) for overall topical context of episodes. 
@@ -42,7 +42,7 @@ Notes:
 
 - Scan all documents with the YAML front matter `type: Podcast` as well as `type: Syndication` to build index on key `permalink:` to file in blanks.
 - The `platform:` in `type: Podcast` will determine primary hosting locations. Any mention of known podcast syndication locations in URLs will highlight possible syndication.
-- Address possible in description mention of related content, likely to be hosted on the same platform primary to the podcast episode. Likily identified by the same domains.
+- Address possible in description mention of related content, likely to be hosted on the same platform primary to the podcast episode. Likely identified by the same domains.
 
 ## Issues
 
@@ -50,7 +50,7 @@ Notes:
 - It is possible for both a `platform` YouTube and Spreaker to have the same show notes page. 
   - That's because Spreaker can syndicate to YouTube. Or could be the audio on a headless video.
   - If this is the case, a modified native upload of the audio in video format to YouTube has it's own syndication sidecar.
-  - If the audio only version syndicates without modification from Spreaker to YouTube, then only one syndication sidecare for Spreaker original.
+  - If the audio only version syndicates without modification from Spreaker to YouTube, then only one syndication sidecar for Spreaker original.
 
 ## Specifications
 
@@ -153,7 +153,14 @@ Notes:
   - No need to create a `type: Syndication` sidecar if one already exists no matter what name it may have.
   - Find the existing `type: Syndication` files by looking at front matter for markdown that matches the `permalink` identified in a `type: Podcast` sidecar.
 
+### For Updating Syndication Sidecar
 
+- If the user is running `--yaml-type Podcast --platform YouTube --update` they want to figure out where "YouTube" content is being syndicated.
+    - That would mean looking up the YouTube episode ID in `type: Podcast` sidecars to see if any other platform is mentioned.
+        - platform, permalink, episodeID
+        - YouTube, `https://youtu.be/bmnSig0YRZs`, `bmnSig0YRZs`
+        - YouTube, `https://www.youtube.com/watch?v=kUNFhQFrtjo`, `kUNFhQFrtjo`
+    - Typically `platform: YouTube` syndicates to Odysee, BitChute, and Rumble. The `platform: Odysee` contains the YouTube episode ID.
 
 
 ### YAML Front Matter (Syndication)
