@@ -1,10 +1,22 @@
 # Inventory - List Eligible Media
 
+## Purpose
+
+- Find media that is eligible (by length) to be podcast episodes. Extract details about them to put in a media sidecar. Data is coming from the media sidecar.
+- Use the media sidecar to capture `channel`, `tags`, `duration`, and other details necessary to determine what needs to be uploaded.
+- After uploading to Spreaker or YouTube, the media sidecar provides cut-n-paste YAML front matter as well as highlights of the podcast found during discovery.
+
 ## Requirements
+
+
+
+- Command line argument `--media-only` to print only the filename to standard output. Or `--sidecar-only` to print a list of sidecar files. 
+  - Use this option to quickly see qualified podcast files to attend to. Reduces the details printed to screen.
 
 - A `--random` and `-limit N` arguments so for any other option a shorter list of filenames comes back. This will faciliate a sprint or working session while reducing overwhelm for user.
   - The limit function in this case addresses how many filenames are printed to the screen, not what is written to index.
   - A `--limit` by itself would limit the number of lines written to the index. This use is for testing, or catching most recent synced videos.
+  - When you need to find something to publish, a `--sort older` would return oldest files, while a `--sort newer` would list most recent.
 
 - If `filename` is put in the YAML front matter, then it will be easier to find in notes and sidecar files.
   - When the `filename` is found in the body of the `--content-root` notes file, but not in the YAML front matter, then write to YAML front matter if it doesn't already exist.
@@ -17,13 +29,18 @@
     To find media that has not been published, compare indexed media filenames with Markdown content:
 
     ```sh
-    python3 PodcastHelper/inventory.py --published false --content-root=/path/to/obsidian --index=/path/to/media/index.csv --media-root=/path/to/media
+    python3 PodcastHelper/inventory.py --published false --content-root /path/to/obsidian --index /path/to/media/index.csv --media-root /path/to/media
     ```
 
-    Media whose filename is absent from Markdown is treated as unpublished. A filename on an unchecked
-    Markdown task (`- [ ]`) is also treated as unpublished. Omit `--published` to retain the default
-    inventory output.
+    Media whose filename is absent from Markdown is treated as unpublished. A filename on an unchecked     Markdown task (`- [ ]`) is also treated as unpublished. Omit `--published` to retain the default     inventory output.
 
+- Command line arguement `--published true` shows what media that already exists in the content library. While the `--published false` lists media that has not yet been published.
+  - Use this command to determine what work needs to be done. What media exists in the media root that hasn't been referenced in content library.
+  - A modifier can be `--task-only` to show incomplete taxes `- [ ]` that mention filenames, so that work can be addressed when media is available.
+
+- Allow a command line sort order, `--sort ` to include `oldest`, `newest`, and `alpha` which would be especially useful when screening media.
+  - Also works with `--media-only` and `--sidecar-only` parameters.
+  - Works with `--random` and `--limit` outputs. A short ordered list.
 
 ## Usage
 
@@ -43,6 +60,11 @@ After you audit that sample, then you might as well do something else. When `inv
 
 - User has already done a discovery, markdown sidecar files exist. Now they want to list certain files by status eligible to upload.
     - User runs script, it searches the `--media-root` then reports what is available to review.
+
+
+
+ - A podcast channel manager wants to find new content, ready to publish for a specific channel. They have access to the media root and will be uploading files.
+   - Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM --sort older --limit 10` 
 
 > Copyright 2026 [JWH Consolidated LLC](https://www.jwhco.com/?utm_source=repository&utm_medium=github.com&utm_content=inventory-podcast-helper) All rights reserved.
 

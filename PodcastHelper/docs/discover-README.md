@@ -1,10 +1,19 @@
 # Discover - Find Eligible Media
 
-## Use Case
+## Purpose
 
-- Find eligible podcast media on internal or external drive and create sidecar.
+- Find eligible media from a specified media root. This media root can be an external drive, or on the network. Where ever it finds media, there is a media sidecar created.
+
+
 
 ## Requirements
+
+
+- Determine the media `created` date from the filename, or meta data in media. 
+  - Write `created` date to media sidecar. 
+  - Filename, `PXL_20261118_184412795.mp4` has format `PXL_YYYYMMDD_{SERIAL}.mp4` where the `YYYYMMDD` is the creation date.
+
+- Script will NOT overwrite an existing media sidecar, but will update YAML front matter fields that are blank. Such as missing `created` date, or `duration`.
 
 - Discover MP4 type media files (video, audio) longer than a threshold length and create markdown sidecar file.
 - Handle YAML front matter writing in markdown sidecar. This is where select metadata from the media will live, as well as status controls.
@@ -15,10 +24,20 @@
 
 ## User Story
 
-- Attaching an external drive of media, a User wants to quickly find media suitable for podcast episodes.
-    - User runs the script, sidecars are produced. These contain the media name, path, length, and extracted metadata.
-    - Using markdown tools, or OS search, the markdown sidecar can be removed. Looking at front matter Obsidian can report.
+- Attaching an external drive of media, a User wants to quickly find media suitable for podcast episodes. Pure discovery.
+    - Run,  `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/` to scan the device, create media sidecar, and extract relevant metadata.
+
+
     - Once discovered, the User can start uploading materials
+
+
+
+
+- A channel manager receives an external drive with recent media. Use script to find eligible podcast media. User is starting the enhancement of media sidecar.
+  - Run, `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/ --limit 100` to create relevant media sidecar. Another tool `inventory.py` is used to report.
+  - Using markdown tools with OS search for the markdown sidecar. The sidecar can be modified, or removed to reset.
+  - Review each media file, take notes in media sidecar, and improve `channel` and `tags` YAML front matter. These give each media file context.
+
 
 ## Configuration
 

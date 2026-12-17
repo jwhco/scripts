@@ -15,13 +15,42 @@
 ### Find And Audit Media Directory
 
 Purpose:
+
 - Determine which media is eligible to produce podcast.
 - Determine which media is already published and not.
 
 Steps:
-1. Run, `python3 PodcastHelper/discovery.py --media-root /mnt/e/Media/` to inventory. This builds the `index.csv` file.
-2. Run, `python3 PodcastHelper/inventory.py --index=/mnt/e/Media/index.csv --media-root=/mnt/e/Media/ --published false --content-root /mnt/c/Users/User/GitHub/obsidian/` to find unpublished materials.
-3. Upload everything that is mentioned as unpublished.
+
+1. Run, `python3 PodcastHelper/discovery.py --media-root /mnt/e/Media/` to inventory. This builds the `index.csv` file and sidecars.
+   1. Determines what is eligible by searching the media root.
+   2. Doesn't know anything about the content library.
+2. Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM --content-root /mnt/c/Users/User/GitHub/obsidian/` to report what is eligible.
+   1. Script also works sitting in the `--content-root` directory.
+   2. Reports podcast media eligible for publication.
+   3. Use the media sidecar in media root to track details,
+3. To find media, search the media `filename` from the media root,
+   1. Watch the video start to determine which `channel` to post,
+      1. Capture `channel` in YAML front matter,
+      2. Bullet point what is happening in the video.
+   2. Upload everything that is mentioned as `Unlisted` if YouTube.
+      1.  Unpublished if Spreaker.
+4.  Update sidecar so eligible videos can be found in the future.
+5. END
+
+This queues up unpublished materials to be processed.
+
+### From Podcast Episode to Syndication Sidecar
+
+Purpose:
+
+- The syndication sidecar identifies where a podcast episode is hosted on a third-party platform. Helps document content reuse, or where descriptions might need updated.
+
+Steps:
+
+1. Run, `python3 PodcastHelper/build-podcast-syndication.py --yaml-type Podcast --limit 100` to extract podcast episodes into syndication sidecar.
+2. END
+
+If ran in the Obsidian vault (or content library) the markdown syndication sidecars will be stored in the same directory as the podcast episode was found.
 
 ### Exporting Podcast Length Media
 
@@ -45,4 +74,4 @@ Steps:
 - `obsidianRoot`, Where does your Obsidian or markdown notes life? Used to audit media against what has been published.
 - `minDuration`, How many minutes in seconds is the smallest media duration to be considered podcast?
 
-/EF/
+/EOF/
