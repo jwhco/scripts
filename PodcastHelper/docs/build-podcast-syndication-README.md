@@ -92,6 +92,15 @@ Notes:
 - Do not use `null` or other placeholder values in YAML front matter created for `type: Syndication` sidebar.
 - Make sure YAML front matter is written accurately, use a Python `yaml` related package. Make sure syntax is within the YAML standard.
 
+### Format of Spreaker URL
+
+- The `platform: Spreaker` link contains an episode ID. That ID is used when referencing `spreaker: {SpreakerID}` in the `type: Syndication` sidecar.
+  - Example, for permalink `https://www.spreaker.com/episode/49780953`, the `{SpreakerID}` is `spreaker: 49780953` as displayed in `type: Syndication` sidecar YAML front matter.
+  - Example, for permalink `https://www.spreaker.com/episode/one-exercise-that-guarantees-better-copy-conversion--53412860` the `{SpreakerID}` is `spreaker: 53412860` as displayed in `type: Syndication` sidecar YAML front matter.
+- The command line `--yaml-type: Podcast --platform Spreaker --audit` will find all `https://www.spreaker.com/` URL references to extract the episode ID. 
+  - Then use the episode ID to determine if there is a `type: Podcast` markdown sidecar for that episode. 
+  - If there is no `type: Podcast` markdown sidecar for the episode, then print to standard error "Spreaker episode `{SpreakerID}` file not found."
+
 ## Requirements
 
 - Every podcast has a sidecar markdown file capturing metadata about the episode. 
@@ -172,9 +181,12 @@ Where:
 - `status: S1-Draft` and `workflow: Pending` are defaults for files created, yet not changed on refreshes.
 
 
-The syndication file represents where an original podcast episode may already be presented on third-party websites. 
+Notes: 
 
-For example, `platform: YouTube` content syndicates to Rumble and Bitchute. The syndication sidecare YAML front matter will capture this relationship.
+- The syndication file represents where an original podcast episode may already be presented on third-party websites. 
+
+- For example, `platform: YouTube` content syndicates to Rumble and Bitchute. The syndication sidecare YAML front matter will capture this relationship.
+- When the source has multiple `catalog` codes, then post them to YAML front matter as list, not comma seperated.
 
 ### YAML Front Matter (Podcast)
 
@@ -200,6 +212,8 @@ permalink: https://www.adbriefing.co.uk/how-freelance-copywriters-handle-the-hir
 download: https://api.spreaker.com/download/episode/56980702/how_to_handle_the_hiring_interview.mp3
 title: How To Handle The Hiring Interview
 ```
+
+- When `type: Podcast` YAML front matter has `utm_source` and `utm_campaign`, carry them over to `type: Syndication` YAML front matter. 
 
 ### YAML Definitions
 
