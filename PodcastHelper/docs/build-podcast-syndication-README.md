@@ -10,6 +10,9 @@
   - Syndication sidecar points to where these descriptions might exist. As well as podcast episode syndication locations to reference from the show notes.
   - Descriptions are not part of the YAML front matter and beyond the scope of this script. This script is about URL related pointers to platforms where this text may exist.
 - Be able to determine which podcast episodes are syndicated where on third-party platforms. I'll be able to determine to determine which podcasts that are missing show notes.
+- Help focus publishing on the original post, while tracking is derived or extracted from usage.
+	- The `type: Syndication` file can also be read later to create HTML snippets used in show notes.
+	- Everything about this is writing the show notes faster. Being able to store complete episodes in both the public sphere and content library.
 
 ## Usage
 
@@ -45,6 +48,8 @@ Notes:
 - Address possible in description mention of related content, likely to be hosted on the same platform primary to the podcast episode. Likely identified by the same domains.
 
 ## Issues
+
+- The script isn't looking for syndication beyond the basics. Needs to understand mapping especially where a third-party uses the same episode ID.
 
 - Use some kind of index to find permalinks, rather than searching every file on local disk. The cache mechanism comes from `get-permalink-by-type.py` libraries.
 - It is possible for both a `platform` YouTube and Spreaker to have the same show notes page. 
@@ -153,13 +158,19 @@ Notes:
   - No need to create a `type: Syndication` sidecar if one already exists no matter what name it may have.
   - Find the existing `type: Syndication` files by looking at front matter for markdown that matches the `permalink` identified in a `type: Podcast` sidecar.
 
-### For Updating Syndication Sidecar
+### Updating Syndication Sidecar
+
+- How to update a `type: Syndication` sidecar from evidence in the overall content library.
+	- The approach is to search for a known `type: Podcast` and `platform` combination to then find references in all other content.
+	- Sometimes the `type: Podcast` sidecar contains mention of the same episode on another platform.
+	- The `spreaker: {ID}` and `youtube: {ID}` are the most consistent source references of a podcast episode that may be syndicated.
 
 - If the user is running `--yaml-type Podcast --platform YouTube --update` they want to figure out where "YouTube" content is being syndicated.
     - That would mean looking up the YouTube episode ID in `type: Podcast` sidecars to see if any other platform is mentioned.
         - platform, permalink, episodeID
         - YouTube, `https://youtu.be/bmnSig0YRZs`, `bmnSig0YRZs`
         - YouTube, `https://www.youtube.com/watch?v=kUNFhQFrtjo`, `kUNFhQFrtjo`
+        - Odysee, `https://odysee.com/@ProsperityHomestead:e/immediately_after_land_clearing:1`, `immediately_after_land_clearing:1`
     - Typically `platform: YouTube` syndicates to Odysee, BitChute, and Rumble. The `platform: Odysee` contains the YouTube episode ID.
 
 
