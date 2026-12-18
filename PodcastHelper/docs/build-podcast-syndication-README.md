@@ -1,4 +1,4 @@
-# Build Podcast Syndication Maps
+# Build Podcast Syndication Sidecar
 
 ## Purpose
 
@@ -158,6 +158,13 @@ Notes:
   - No need to create a `type: Syndication` sidecar if one already exists no matter what name it may have.
   - Find the existing `type: Syndication` files by looking at front matter for markdown that matches the `permalink` identified in a `type: Podcast` sidecar.
 
+### Scan Specific Syndication
+
+- It is know that a Spreaker podcast episode can end up on Apple Podcast, Spotify, and other channels.
+	- For known podcast syndication, loop through each to check for the episode identification.
+	- Extract third-party URLs to post to syndication sidecar, have some kind of template to present consistent URLs.
+- In later version a search can be made of the internet to find the exact title match, then print to screen platform links.
+
 ### Updating Syndication Sidecar
 
 - How to update a `type: Syndication` sidecar from evidence in the overall content library.
@@ -174,7 +181,7 @@ Notes:
     - Typically `platform: YouTube` syndicates to Odysee, BitChute, and Rumble. The `platform: Odysee` contains the YouTube episode ID.
 
 
-### YAML Front Matter (Syndication)
+### Type Syndication YAML Front Matter
 
 The following is an example of the YAML front matter for a syndication related markdown sidecar. The `tags` come from the `type: Podcast` original.
 
@@ -213,7 +220,7 @@ Notes:
 - For example, `platform: YouTube` content syndicates to Rumble and Bitchute. The syndication sidecare YAML front matter will capture this relationship.
 - When the source has multiple `catalog` codes, then post them to YAML front matter as list, not comma seperated.
 
-### YAML Front Matter (Podcast)
+### Type Podcast YAML Front Matter
 
 Script will READ the `type: Podcast` YAML front matter here for reference. Not all values will be used by this script, but this is typically what it will look like.
 
@@ -240,7 +247,7 @@ title: How To Handle The Hiring Interview
 
 - When `type: Podcast` YAML front matter has `utm_source` and `utm_campaign`, carry them over to `type: Syndication` YAML front matter. 
 
-### YAML Definitions
+### Universal YAML Value Definitions
 
 - `permalink`, when `type: Podcast` represents where the podcast episode was published.
 - `permalink` when `type: Syndication` represents the show notes location, and `canonical` where the podcast episode was originally published.
@@ -251,10 +258,27 @@ title: How To Handle The Hiring Interview
 
 ## User Story
 
+### Discover Short Batch of Syndication Sidecars for Manual Editing
+
+- A channel manager published a handful of new podcast episodes. Creating a podcast markdown sidecar with YAML front matter.
 - User wants to update syndication sidecar markdown for the "ABR" channel for podcass hosted at "Spreaker", just 100 episodes.
   - From the Obsidian vault, `python3 ../scripts/PodcastHelper/build-podcast-syndication.py --platform Spreaker --limit 100 --channel ABR`
   - This will only look at podcast episodes for the "PHM" podcast, on the platform "Spreaker", only scanning 100 podcast sidecars.
-  - If the total inventory of podcast sidecars is 1000, the first 100 with this criteria will be scanned. Due to formatting less than 100 might get produced.
-  - It is possible that no syndication sidecars are produced because they may already exist. The same time will be taken doing the scanning.
+- If the total inventory of podcast sidecars is 1000, the first 100 with this criteria will be scanned. Due to formatting less than 100 might get produced.
+- It is possible that no syndication sidecars are produced because they may already exist. The same time will be taken doing the scanning.
+
+### Syndication Sidecar Refresh Before Prompting Third-Party
+
+- A podcast channel manager is working with YouTube content, specifically for the SWS channel. Determine third party hosting.
+	- They want to refresh the syndication related sidecar markdown before writing show notes.
+	- Run, `python3 ../scripts/PodcastHelper/build-podcast-syndication.py --yaml-type Podcast --platform YouTube --channel SWS` focuses on podcast markdown for YouTube content.
+	- The script cans all `type: Podcast` sidecars, however, only processes those related to the specific channel.
+	- The `type: Syndication` sidecars are created for any podcast that doesn't already have one. 
+- Updates are made if new context is added the the content repository. Third-party syndication locations need to be defined in notes.
+- Once syndication files are created, the original reference to third-party sites can be removed from notes.
+	- These details would only remain if a podcast episode description was changed on a third-party syndication site.
+	- If descriptions or link coding is changed, then have a `type: Podcast` markdown sidecar for that platform to hold the modified description.
+	- That third-party platform is still considered a syndication of the original podcast episode.
+- Extract from syndication sidecars to create pointers on show notes, or get links for promoting on a specific platform.
 
 /EOF/

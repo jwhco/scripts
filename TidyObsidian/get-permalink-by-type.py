@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Extract permalink and canonical URLs from Obsidian-style Markdown YAML front matter. Use to create podcast syndication sidecars.
+Extract permalink and canonical URLs from Obsidian-style Markdown YAML front matter. 
 
 Usage:
   python3 get-permalink-by-type.py /path/to/vault
