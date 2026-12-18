@@ -45,7 +45,7 @@ Only markdown with `type: Discussion` will be searched in YAML front matter only
 
 ```bash
 python3 get-permalink-by-type.py /path/to/vault
-python3 get-permalink-by-type.py /path/to/vault --yaml-type Post
+python3 get-permalink-by-type.py /path/to/vault --yaml-type Podcast
 python3 get-permalink-by-type.py /path/to/vault --channel ABR --catalog A1234B
 python3 get-permalink-by-type.py /path/to/vault --all-url
 python3 get-permalink-by-type.py /path/to/vault --limit 100
