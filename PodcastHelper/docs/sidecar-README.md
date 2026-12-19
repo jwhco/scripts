@@ -3,7 +3,9 @@
 ## Use Case
 
 - To collect information from an RSS feed to create markdown sidecar representing the episode. Also support maintaining accurate episode information.
-- There are different kinds of sidecars, including `type: Podcast`, `type: Syndication`, and `type: Webinar` which represents original media.
+  - If media is downloaded, then a media sidecar is created. Default behavior is NOT to down load files, a `--media-root` and `--download` is required.
+- By default creates a `type: Podcast` sidecar, unless `--sidecar-type Webinar` to represent episodes in RSS feed, or media cache. 
+- When possible prevent duplication by updating missing fields in existing records, adding updates, or identifying gaps. A `--dry-run` would identify what might need manual editing.
 
 ## Requirements
 

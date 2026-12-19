@@ -40,6 +40,25 @@
 
 ## Technical
 
+### Markdown Sidecar Type and Stage Mapping
+
+- There are several types of sidecars depending on stage of podcast production.
+  - `media`, audio or video is recorded. Contains initial reviews of media, classifications, and media metadata. `type: Media` or none since it lives on a device that only contains media.
+  - `syndication`, the media has been published, there is an episode sidecar. Contains other locations original episode is published. `type: Syndication`
+  - `episode`, the media is in progress for publishing, or has been published. Contains state of episode, where published, metadata, and description. `type: Podcast` and `type: Webinar`
+
+```mermaid
+---
+title: Podcast Episode Workflow
+width: 90%
+---
+graph LR
+
+A[Capture] --> B[Review] --> C[Upload] --> D[Publish] --> E[Promote]
+F[Propose] -.-> A & D
+B -.-> F & D
+```
+
 ### List Output
 
 When returning a list of media files, standardize format.

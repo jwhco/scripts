@@ -41,11 +41,12 @@ Roadmap:
 
 ## Scripts
 
-- `discover.py`
+- `discover.py` finds media eligible to become podcasts from specific media library. Builds a cache file for other tools to reference. Creates media sidecars for capturing discovery details.
 - `sidecar.py`
-- `inventory.py`
+- `inventory.py` identify which media in cache is eligible for publishing according to channel and catalog details. Use to see what is in the pipeline.
 - `extract-media-filename.py`
 - `build-podcast-syndication.py`
+- `audit.py` runs inventory of tests against an episode. Determine if an episode exists, current status, and if it meets baseline best practice.
 
 
 ## Usage

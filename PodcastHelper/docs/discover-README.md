@@ -3,34 +3,33 @@
 ## Purpose
 
 - Find eligible media from a specified media root. This media root can be an external drive, or on the network. Where ever it finds media, there is a media sidecar created.
-
-
+- Creates media sidecar to capture discovery information from scans, or manual reivew of video on a media device. 
 
 ## Requirements
 
-- Only note a media sidecar for media files that meet the minimum duration. The objective of the discovery is to find eligible candidates to publish. 
-  - Only media long enough to publish as a podcast is going to have a media sidecar for taking notes and staging. 
-  - The scripts allow external media to be inventoried by a third party, then returned to plug into content libraries. 
-  - A sidecar for all media files is counter productive and more work on people indexing. It would identify too many files to upload.
+- Only note a media sidecar for media files that meet the minimum duration. The objective of the discovery is to find eligible candidates to publish.
+    - Only media long enough to publish as a podcast is going to have a media sidecar for taking notes and staging.
+    - The scripts allow external media to be inventoried by a third party, then returned to plug into content libraries.
+    - A sidecar for all media files is counter productive and more work on people indexing. It would identify too many files to upload.
 
 - Use multithreading (concurrent.futures.ThreadPoolExecutor) will significantly speed up building media sidecars, provided you keep the threads focused on disk I/O (reading file headers and computing partial hashes) while funneling all SQLite writes through a single thread.
-  - Focus multithreading on reading and assembling metadata from media files. Only a few at at time. Parallel reading, single-thread batch write.
-  - Write batches with a single thread. Queue up the reads, then after a handful of operations write, then start back collecting metadata again.
+    - Focus multithreading on reading and assembling metadata from media files. Only a few at at time. Parallel reading, single-thread batch write.
+    - Write batches with a single thread. Queue up the reads, then after a handful of operations write, then start back collecting metadata again.
 
 - When using cache index, if a sidecar file doesn't not exist, then check if media file still exists.
-  - If media file and sidecar does not exist, then remove the reference in the cache. Update a `cacheupdate` date value in cache file.
-  - If the media file exists but the sidecar is missing, Recreate the media sidecar, then update the cache.
-  - If the media sidecar exists but the media file does not, remove the line from cache, however, do not change files on disk.
-  - Run `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/ --update-cache` to check the existing cache. This removes stale cache references, not media files, and recreates missing sidecars when their media still exists. It does not scan for media absent from the cache; run discovery normally to find new files.
+    - If media file and sidecar does not exist, then remove the reference in the cache. Update a `cacheupdate` date value in cache file.
+    - If the media file exists but the sidecar is missing, Recreate the media sidecar, then update the cache.
+    - If the media sidecar exists but the media file does not, remove the line from cache, however, do not change files on disk.
+    - Run `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/ --update-cache` to check the existing cache. This removes stale cache references, not media files, and recreates missing sidecars when their media still exists. It does not scan for media absent from the cache; run discovery normally to find new files.
 
 - Within the media root, treat all media files as READ-ONLY and only write to or manipulate CSV and Markdown. Specifically the YAML front matter in the Markdown files.
 
-- Determine the media `created` date from the filename, or meta data in media. 
-  - Write `created` date to media sidecar. 
-  - Filename, `PXL_20261118_184412795.mp4` has format `PXL_YYYYMMDD_{SERIAL}.mp4` where the `YYYYMMDD` is the creation date.
+- Determine the media `created` date from the filename, or meta data in media.
+    - Write `created` date to media sidecar.
+    - Filename, `PXL_20261118_184412795.mp4` has format `PXL_YYYYMMDD_{SERIAL}.mp4` where the `YYYYMMDD` is the creation date.
 
-- Command line argument to `--update-cache` which checks if files exist, then removes what doesn't. 
-  - Not a normal part of updating the cache file, but something that can be ran if error found elsewhere.
+- Command line argument to `--update-cache` which checks if files exist, then removes what doesn't.
+    - Not a normal part of updating the cache file, but something that can be ran if error found elsewhere.
 
 - Script will NOT overwrite an existing media sidecar, but will update YAML front matter fields that are blank. Such as missing `created` date, or `duration`.
 
@@ -44,14 +43,13 @@
 ## User Story
 
 - Attaching an external drive of media, a User wants to quickly find media suitable for podcast episodes. Pure discovery.
-    - Run,  `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/` to scan the device, create media sidecar, and extract relevant metadata.
+    - Run, `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/` to scan the device, create media sidecar, and extract relevant metadata.
     - Once discovered, the User can start uploading materials
 
 - A channel manager receives an external drive with recent media. Use script to find eligible podcast media. User is starting the enhancement of media sidecar.
-  - Run, `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/ --limit 100` to create relevant media sidecar. Another tool `inventory.py` is used to report.
-  - Using markdown tools with OS search for the markdown sidecar. The sidecar can be modified, or removed to reset.
-  - Review each media file, take notes in media sidecar, and improve `channel` and `tags` YAML front matter. These give each media file context.
-
+    - Run, `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/ --limit 100` to create relevant media sidecar. Another tool `inventory.py` is used to report.
+    - Using markdown tools with OS search for the markdown sidecar. The sidecar can be modified, or removed to reset.
+    - Review each media file, take notes in media sidecar, and improve `channel` and `tags` YAML front matter. These give each media file context.
 
 ## Configuration
 
