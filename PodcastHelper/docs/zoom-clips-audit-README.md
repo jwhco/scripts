@@ -3,10 +3,13 @@
 ## Use Case
 
 - Determine if Markdown episode sidecar has been created. Create, update, and report.
+- From an inventory of Zoom Clips links, determine if episode sidecars exist.
 
 ## Requirements
 
 - Ignore files with `Template` in file name or path.
+- The inventory of Zoom Clips, allows subsitution of other platforms. Scan all markdown in a content library, find the Zoom Clip link reference. Write into the podcast helper task as most Zoom Clips are `type: Podcast` or `type: Webinar` sidecar.
+- Be able to do an episode audit on different media types. Including specific file names and certain platforms. Platforms to support, Zoom Clips, media file names, and third-party recording platforms like Riverside, Fire Fly, and cloud hosted.
 
 ## Specifications
 
