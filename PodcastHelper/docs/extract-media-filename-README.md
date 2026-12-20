@@ -2,12 +2,16 @@
 
 ## Purpose
 
+- A function to find media by name in both the disocvery and inventory environments. This function understands that some filenames have meaning, including camera type and date of creation.
 - From a stream of text, extract known filename formats. By default print to screen. However, as a function these can append metadata to facilitate inventory.
 - Use to extract from Obsidian notes (Git repo) known filenames, then compare with known file names found on disk. Determine which are missing from inventory.
+- As a tool, provide function testing to take plain text then report a list of filenames. Like a `awk` command yet can filter output stream by `--channel` or `--catalog` or `--media-type`
+    - Also offer `--random` and `--sort` command line arguments to sample lists. Make the `--limit` print after a certain number of files are found, like the Unix `head` command.
 
 ## Issues
 
-- May be better presented as single command. `missing.py mp4 --media-root /mnt/e/Media `
+- In the extraction of filenames, the same filename may represent different physical files. If determining unique files then details will be needed such as date created.
+
 
 ## Requirements
 
@@ -32,6 +36,7 @@ git grep -E "(PXL_|IMG_)"| python3 /workspaces/scripts/PodcastHelper/extract-med
 
 - Media root must be defined. These are available files to upload to video sharing.
 - This will look for all types of media, including images. May mention control files.
+- If there is no central library this command produces false positive. need to determine if a media code is needed so episode cache can tell the user what disk to insert.
 
 ### Find Missing MP4 Media
 

@@ -16,4 +16,9 @@
 
 - Documentation needs to be clear enough that third-party applications can use the episode cache. This will allow for status dashboards and future graphical reports.
 
+- The episode-cache needs to be able to store the device, full path, media label, or some other value to know which media is available. 
+    - In an environment with removable media, the content library may reference media that is on a different device or location. So if a script is looking for missing media, it won't find it because of the wrong `--media-root`.
+    - Needs to address the fact that a USB drive on `/mnt/e/` today may be a different physical device tomorrow. There needs to be device label in the media cache that gets carried over to a filename label in episode cache.
+
+
 

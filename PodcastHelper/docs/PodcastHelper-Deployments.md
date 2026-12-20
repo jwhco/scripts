@@ -3,13 +3,31 @@
 ## Environment
 
 - Runs in WSL or Native Linux machine with direct access to media files. As command line tools a headless machine is good.
+    - The scripts don't care if it is a virtual environment or Kubernetes, which allows for client-server shared resources.
+    - In a shared services environment a central media and content library can serve many different users. However, not all at the same time.
+    - Best case some kind of backend version control system is managing markdown sidecar files, while cache remains local to the user or device.
 - Needs high speed storage because podcast media is large gig. This can be external or network media. Read and write access.
 - The following application  need to be available in the WSL or Native Linux environment.
   - Make
   - Python3
   - ffmpeg
 
+
+- In the case where every user has access to the same media library and a version controlled version of the content library, using an SQL server would allow a universal cache.
+    - An environment with a GPU could do media disovery, another with lots of memory can do inventory, and individual workstations for episode sidecars.
+    - Every user can see the inventory of materials, then use filenames to pull up materials to work. As a client-server application media can also be pulled from a library rather than physical access.
+    - Users can also have different level of access to the media library, such as read-only for everyone except for the individual running discovery to ingest media files.
+
 - The user must always have access to the media files. Without this access there won't be a place to write media sidecars.
+- This tool depends on access to both media and content libraries. It is possible to have access to different media libraries over time, however, there is a single content library. 
+    - Different media libraries can be removable drives, or different locations on a network. 
+    - Each content library represents a specific clients, or contains multiple podcasts with eposodic content. 
+    - If media is missing, the scripts may have false positives. The best environment has constant access to one primary media and content library.
+        - That eventually all media ends up on a NAS or central media library. That users approach media on individual workstations can see the media library to which they have a content library representing.
+
+
+- A content library can be any markdown plain-file based note-taking application like Obsidian, LogSeq, or Zettlr. Markdown sidecar files rely on YAML front matter.
+    - When scanning for media, permalink, or other metadata around building sidecars, these tools are markdown + YAML sensative. Structure will be observed and maintained whenever possible.
 
 ## Deployment
 

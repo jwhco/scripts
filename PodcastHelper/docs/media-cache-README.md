@@ -29,6 +29,8 @@
 - In the rare case the media cache needs rebuilt, run `python3 PodcastHelper/media-cache.py --rebuild` which tiggers `discover.py` to rebuild the cache.
 - The media cache is located on a media device in the `--media-root` directory. This file goes with the media, that's why rebuild isn't as necessary.
 - When original media moves around, gets ingested, or is archived the media cache is local. There is more likely to be an integrity issue related to deleting or moving unnecessary media.
+- A media label needs captured to know what physical location the files on the disk are located. Because media cache wil rebuild based on today's local files, or `--media-root` location.
+    - the episode cache could have identified a file as missing which isn't because another drive has the file. A media label in the rebuild will take this media cache as representative of these files on the same device.
 
 
 ### Cache File Composition
@@ -66,7 +68,9 @@
 
 ## Functional
 
-
+- The media cache is located in the `--media-root` of a physical file system on a unique device. Capture the device media label, or some unique reference to find that device if it is removed.
+    - All functions around the media library and tool usage needs to understand a media library can be off-line. Or be located at the same path when removable devices are switched.
+    - It is also possible for a media device on `/mnt/e/Media` today to be on `/mnt/d/Media` tomorrow due to the order USB drives are inserted in a machine. Or change in mount point between two systems.
 - Maintain dates in rows that define when the row was updated, when the media files and sidecars were updated.
   - This is to save time on disk reads, only updating older information. 
   - To prevent multiple parts of the tools running concurrently from needlessly updating cache entries.
