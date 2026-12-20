@@ -4,6 +4,8 @@
 
 - For a specific `filename` or `platform`, determine if Markdown episode sidecar has been created. Ability to for episode sidecars by channel, platform, filename, and report.
 - Be able to produce an inventory from cache, scanning content, and as specifically defined. Limit discovery depth as another tool can do that.
+- Be able to determine if a podcast episode (by media filename, permalink, or episode id) doesn't have a transcript, show notes, social media, or syndication.
+    - These things may need to be produced, or otherwise captured through a different process. They are considered missing as an audit tries to determine how far the current state of an episode is from a defined best practice.
 
 ## Requirements
 
@@ -41,7 +43,20 @@
     - Determine if YAML front matter in Markdown extension sidecar are accurate.
 - Use the `--check-yaml` function for just a check, this always does a `--dry-run` yet identifies where sidecar exists but data is out of date.
 
-## Configure
+## Usage
+
+By default the audit tool runs a series of best practices checks according to the available `--media-root` or `--content-root`, when both then all checks ran.
+
+```bash
+python3 PodcastHelper/audit.py --media-root /mnt/e/Media --content-root /mnt/c/User/GitHub/obsidian
+```
+
+Every available check will be ran on all available files, then reported to the screen. It's going to look like a Linux boot up where each episode represents a subsystem.
+
+Various command line options will help check specific things, including file formats, or missing sidecar, or content markdown. The goal is to find things that need fixed in promoting of podcast episodes.
+
+The value is in promoting a podcast episode, not recording or publishing. The episode starting a relationship with the prospect so show notes is closer to finish than syndication.
+
 
 ## Reference
 
