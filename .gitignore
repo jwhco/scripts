@@ -1,26 +1,30 @@
 # Git Ignore
 
-# Jupyter Notebook
+## Jupyter Notebook
 .ipynb_checkpoints/
 */.ipynb_checkpoints/*
 
-# (Text2Markdown) Simplenote2Zettelkasten.py 
+## (Text2Markdown) Simplenote2Zettelkasten.py 
 */notes.zip
 */notes
 */notes_zk
 
-# (SeoHelper)
+## (SeoHelper)
 *.deb
 
-# Python Virtual Environment
+## Python
 .env
 env/
 .venv
 venv/
-
-# Outputs
-*.csv
-
-# Python
 __pycache__
+__init__.py
+
+## Outputs
+*.csv
+*.db
+
+## Temporary
+.swp
+
 

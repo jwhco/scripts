@@ -24,6 +24,11 @@
 
 ## Technical
 
+### Rebuild Media Cache
+
+- In the rare case the media cache needs rebuilt, run `python3 PodcastHelper/media-cache.py --rebuild` which tiggers `discover.py` to rebuild the cache.
+- The media cache is located on a media device in the `--media-root` directory. This file goes with the media, that's why rebuild isn't as necessary.
+- When original media moves around, gets ingested, or is archived the media cache is local. There is more likely to be an integrity issue related to deleting or moving unnecessary media.
 
 
 ### Cache File Composition
