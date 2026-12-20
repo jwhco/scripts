@@ -42,10 +42,13 @@
 
 ### Markdown Sidecar Type and Stage Mapping
 
-- There are several types of sidecars depending on stage of podcast production.
-  - `media`, audio or video is recorded. Contains initial reviews of media, classifications, and media metadata. `type: Media` or none since it lives on a device that only contains media.
-  - `syndication`, the media has been published, there is an episode sidecar. Contains other locations original episode is published. `type: Syndication`
-  - `episode`, the media is in progress for publishing, or has been published. Contains state of episode, where published, metadata, and description. `type: Podcast` and `type: Webinar`
+- There are several types of sidecars depending on stage of podcast production. Each sidecar represents a stage in the podcast workflow. Eventually every item will exist per each episode.
+
+- Markdown sidecar types:
+  - `media`, audio or video is recorded. Contains initial reviews of media, classifications, and media metadata. `type: Media` or none since it lives on a device that only contains media. Via wikilink the media sidecar may link to related content.
+  - `episode`, the media is in progress for publishing, or has been published. Contains state of episode, where published, metadata, and description. The `type: Podcast` and `type: Webinar` map back to media `filename` and define `permalink` for published podcasts.
+  -    `syndication`, the media has been published, there is an episode sidecar. Contains other locations original episode is published. The `type: Syndication` maps post sidecar as show notes which is `permalink` value. Also maps to original episode as `canonical` from episode sidecar.
+  -    `post`, represents show notes where the original podcast episode is embedded. This document also points to all third-party hosting via syndication sidecar. This is the in-house media for any social, email, or promotional references.
 
 ```mermaid
 ---
@@ -58,6 +61,14 @@ A[Capture] --> B[Review] --> C[Upload] --> D[Publish] --> E[Promote]
 F[Propose] -.-> A & D
 B -.-> F & D
 ```
+
+Where:
+- `Capture` relates to the media sidecar. The media file will be used in `Review` and `Publish`.
+- `Review` is captured in media sidecar. Capturing key ideas and concepts from review of media. Details inform `Propose` and `Publish`.
+- `Upload` is noted in episode sidecar. Updating `permalink` and `platform`. Capture `channel` and `catalog` in media sidecar.
+- `Publish` is noted in episode sidecar,
+- `Promote` creates additional notes, informed by proposal note, transcript, episode sidecar, and campaign.
+- `Propose` is a stand alone note, or draft episode sidecar prior to recording. It informs the media sidecar in `Capture` or descriptions in episode sidecar at `Publish`.
 
 ### List Output
 

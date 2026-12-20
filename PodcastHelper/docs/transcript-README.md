@@ -2,11 +2,13 @@
 
 ## Use Case
 
-- Turn a transcript into headlines, description, show notes, and other podcast collaterial.
+- Turn a transcript into headlines, description, show notes, and other podcast collaterial. Don't write the content, instead build the parts for human writer to choose from.
+- A channel manager needs to work with copywriters, marketers, and principles to bring together content into podcast description, social media, show notes, and bounce backs for promotion.
 
 ## Requirements
 
 - Download and format a transcript from YouTube or podcast episode. User provides a URL, the script looks for a transcript to download into a Markdown file. USE VIDIQ.
+- When possible pull a transcript from a public presentation, rather than using local resources to build. Allow plug into a MCP or service to automate submission.  Sites like [Riverside](https://riverside.com/transcription), Adobe Podcast, [VidIQ YouTube Trascript Generator](https://vidiq.com/youtube-transcript-generator/), or [Discript](https://www.descript.com/) have better utility when producing podcasts. 
 
 ## User Story
 

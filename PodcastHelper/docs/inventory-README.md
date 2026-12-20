@@ -44,6 +44,12 @@
 
 ## Usage
 
+### Identify Related Assets
+
+- User wants to know which sidecars are available for a certain media file, existing sidecar, or by code. For each podcast episode there wil be a media, episode, and syndication sidecar. 
+- Extract from each media and episode cache the names of each sidecar, note if any are missing, and current status.
+- Run, `python3 PodcastHelper/inventory.py --catalog A1234B --media-only` to list media associated with podcast episodes. Reporting, "channel, catalog, media_filename, episode_permalink, syndication_canonical" 
+
 ### Extraction of Filenames
 
 Print an inventory of available podcasts from media directory. Show only the filename.

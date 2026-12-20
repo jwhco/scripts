@@ -42,6 +42,12 @@ Make it easier to publish all relevant media and handling large files associated
 
 ## Requirements
 
+- These tools aren't there to replace podcast development platforms like Descript, CastMagic, and such. It is to handle a local content and media libraries.
+  - When a podcaster has a library of materials, how to find content ready to become an episode. Then how to keep track of back catalog elements for monetization.
+  - When publishing, scripts manage the local copies of transcripts and promotions connecting podcast episodes to product offers.
+  - The script stitch together outputs from many tools, as well as setting up inputs for the tools your team is using. And if you change tools, still fill in blanks.
+  - Everything is tool agnostic, focusing on getting episodes produced, published, and promoted. Not for the sake of publishing the podcast, but producing clients.
+
 - From a command with the filename as an argument, be able to determine the current state of such file.
   - Run, `status.py PXL_20260502_205946957.md` has a media markdown sidecar, because it exists the media is discovered.
   - Run, `status.py PXL_20260502_205946957.mp4` has a digital media file, if no sidecar exists, then discovery is needed. 
