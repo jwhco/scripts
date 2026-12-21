@@ -22,7 +22,23 @@
 - Fast string filtering build into reading of media cache. Streamline comparaisons and finds in the record set.
 - Maintain compact storage with very few external dependencies. Store YAML fields without taking up a lot of space.
 
+### Syncronize Media Cache
+
+- Roll up all media cache files into a central one under `--content-root` so offline filename searches can be done. Answering the question, "Where is `media-filename.mp4` or the files related to `episode-sidecar.md` located?"
+- Some checks would be limited to the physical files on the media device available in the `--media-root` specification. If the script needs to access the physical file like in `discover.py` discovery.
+- Avoid the overhead of updating media caches in two locations. Write primarily in the one that is a local media library. If the media library is on a shared drive, then write to the media cache in the content library.
+- On the first access of a media cache, then sync between the content library media cache and device media cache. Flag any records to delete, handle those first. 
+- On the last write to a media cache, syncronize from the local `--media-root` cache to the content library cache. Using date fields to determine freshness.
+- Any cache rebuilds will require both `--media-root` and `--content-cache` to be defined. Because the reboot can use the syncronization to get the latest versions of everything that may not be on the media library device available at the time.
+
 ## Technical
+
+### Media Cache Is Portable
+
+- A media cache in a `--content-root` library will contain details about many different media devices. 
+  - It is important that a tool knows which files ought to be on the device it can access beause syncing media cache records could allow filename checks to run without the physical device mounted.
+  - This is similar to how Adobe Lightroom handles removable media. The media device has an ID, a catalog of images is in Adobe Lightroom to search, some media can be changed, however it syncs when the device is returned.
+- Any function that checks the integrity of the media cache by reviewing local files needs to know which media device is available at `--media-root`. Use a `media-cache.json` control file in the root next to the database to identify.
 
 ### Rebuild Media Cache
 
@@ -63,7 +79,8 @@
 .podcasthelper/media-cache.db-shm
 ```
 
-- The sqlite files can be ignored by any version control system. They can be easily be rebuilt with tools. 
+- The sqlite files can be ignored by any version control system. They can be easily be rebuilt with tools. They must be on a LOCAL operating systems. It is necessary to refuse to write on network shares.
+  - Since the cache is built by reading physical files, it will always be on the local to those files. Python will need to use `psutil` to determine if `--media-root` is mounted locally.
 
 
 ## Functional
@@ -72,7 +89,8 @@
     - All functions around the media library and tool usage needs to understand a media library can be off-line. Or be located at the same path when removable devices are switched.
     - It is also possible for a media device on `/mnt/e/Media` today to be on `/mnt/d/Media` tomorrow due to the order USB drives are inserted in a machine. Or change in mount point between two systems.
 - Maintain dates in rows that define when the row was updated, when the media files and sidecars were updated.
-  - This is to save time on disk reads, only updating older information. 
+  - This is to save time on disk reads, only updating older records. Also to make sure there is a cache entry after a media file is created, and if the media sidecar is modified more recent than entry.
+    - Maintain the last modified date of both the media sidecar and media file in cache to know if outside file has changed based on basic file check. 
   - To prevent multiple parts of the tools running concurrently from needlessly updating cache entries.
 
 ## Tool Interaction With Cache
