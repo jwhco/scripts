@@ -24,4 +24,3 @@ pip install tensorflow torch
 ```
 
 Before running scirpt.
-
