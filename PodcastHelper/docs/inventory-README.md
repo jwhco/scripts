@@ -6,6 +6,22 @@
 - Use the media sidecar to capture `channel`, `tags`, `duration`, and other details necessary to determine what needs to be uploaded.
 - After uploading to Spreaker or YouTube, the media sidecar provides cut-n-paste YAML front matter as well as highlights of the podcast found during discovery.
 
+## Specification
+
+### Command Line Arguments
+
+- `--media-only` reports a list of filenames with relative path to the `--media-root` location. Nothing else.
+- `--sidecar-only` reports a list of filenames with relative path to `--media-root` location. Nothing else.
+
+### YAML Front Matter
+
+- `published`, date "YYYY-MM-DD" represented when podcast episode was published. This value syncs back to the media `filename` as indicated in the episode sidecar.
+- `created`, date "YYYY-MM-DD" represents the media creation date derived by the filename, or otherwise in the media sidecar. This value syncs to the episode sidecar representing with the raw media, matching `filename` was created.
+- `filename`, represents the filename of media being presented as podcast. The `filename` value exists in both the media and episode sidecar.
+- `updated`, date "YYYY-MM-DD" is automatically updated when any value in the file is modified for media sidecar. And `updated` with date in the episode sidecar when any change is made to a published episode.
+- `channel`, represents the brand or website channel.
+- `catalog`, represents the project where the media belongs.
+
 ## Requirements
 
 - All media sidecars are Markdown with YAML front matter. Do everything possible to write compliant markdown and YAML front matter.
@@ -15,7 +31,8 @@
 
 - A `--random` and `-limit N` arguments so for any other option a shorter list of filenames comes back. This will faciliate a sprint or working session while reducing overwhelm for user.
   - The limit function in this case addresses how many filenames are printed to the screen, not what is written to index.
-  - A `--limit` by itself would limit the number of lines written to the index. This use is for testing, or catching most recent synced videos.
+  - A `--limit` scopes the number of media side cars read with the desired filters, thereby reporting the same number of lines in reporting as the limit.
+  - This use is for testing, or reporting on most recent synced videos. Using `--limit 10 --sort older` would show the *10 oldest media files.*
   - When you need to find something to publish, a `--sort older` would return oldest files, while a `--sort newer` would list most recent.
 
 - If `filename` is put in the YAML front matter, then it will be easier to find in notes and sidecar files.
@@ -24,8 +41,11 @@
 
 ### Clean Reporting Interface
 
-- The media filename and sidecar both have the same name. Only the media sidecar can be edited under VsCode. when reporting, display only the full path to the media sidecar.
+- The media filename and sidecar both have the same name. Only the media sidecar can be edited under VsCode. when reporting, display in the first column the full path to the media sidecar.
   - While only the relative path is stored in the media-cache, display the full path filename (prepending media-root) to make clickable under Vs Code terminal.
+- The first column of reporting to standard output is the full path to the media sidecar followed by the duration of the media. The third column is a unique identifier for this device, it not available then leave blank.
+- Report details come out of the media cache in the `--media-root` directory, or the episode cache from `--content-root` if available on the command line.
+  - If both `--media-root` and `--content-root` are mentioned, then extract from both media and episode cache.
 
 ### Inventory of Published or Unpublished Media 
 
@@ -49,7 +69,7 @@ python3 PodcastHelper/inventory.py --published false --content-root /path/to/obs
 
 - Allow a command line sort order, `--sort ` to include `oldest`, `newest`, and `alpha` which would be especially useful when screening media.
   - Also works with `--media-only` and `--sidecar-only` parameters.
-  - Works with `--random` and `--limit` outputs. A short ordered list.
+- The `--random` is the same as `--sort random` and is always implemented after a `--limit` in processing. The limit always goes before the sort.
 
 ## Usage
 
