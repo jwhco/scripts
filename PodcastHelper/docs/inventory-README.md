@@ -22,21 +22,25 @@
   - When the `filename` is found in the body of the `--content-root` notes file, but not in the YAML front matter, then write to YAML front matter if it doesn't already exist.
   - When reading files, provide some kind of status on the screen so I can tell if the script is running. When files are modified, mention that, and use an output format similar to Unix log files.
 
+### Inventory of Published or Unpublished Media 
+
 - Find and report on markdown sidecars that exist in the media root.
     - Report dates `created`, `published`, and `updated`.
     - Report `channel`, `catalog`, and `duration`. Then filename of sidecar.
 
-    To find media that has not been published, compare indexed media filenames with Markdown content:
+- To find media that has not been published, compare indexed media filenames with Markdown content:
 
-    ```sh
-    python3 PodcastHelper/inventory.py --published false --content-root /path/to/obsidian --index /path/to/media/.podcasthelper/media-cache.db --media-root /path/to/media
-    ```
+```sh
+python3 PodcastHelper/inventory.py --published false --content-root /path/to/obsidian --media-root /path/to/media
+```
 
-    Media whose filename is absent from Markdown is treated as unpublished. A filename on an unchecked     Markdown task (`- [ ]`) is also treated as unpublished. Omit `--published` to retain the default     inventory output.
+- Media whose filename is absent from Markdown is treated as unpublished. A filename on an unchecked     Markdown task (`- [ ]`) is also treated as unpublished. Omit `--published` to retain the default     inventory output.
 
 - Command line arguement `--published true` shows what media that already exists in the content library. While the `--published false` lists media that has not yet been published.
   - Use this command to determine what work needs to be done. What media exists in the media root that hasn't been referenced in content library.
   - A modifier can be `--task-only` to show incomplete taxes `- [ ]` that mention filenames, so that work can be addressed when media is available.
+
+### Determine Sort Order On Command Line
 
 - Allow a command line sort order, `--sort ` to include `oldest`, `newest`, and `alpha` which would be especially useful when screening media.
   - Also works with `--media-only` and `--sidecar-only` parameters.
