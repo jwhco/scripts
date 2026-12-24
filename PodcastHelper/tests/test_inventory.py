@@ -2,8 +2,9 @@ import importlib.util
 import io
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "inventory.py"
@@ -43,6 +44,26 @@ def build_cache(root: Path, records: list[tuple[str, int, str]]) -> None:
 
 
 class InventoryTests(unittest.TestCase):
+    def test_index_option_is_not_supported(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            argv = [
+                "inventory.py",
+                "--media-root",
+                temp_dir,
+                "--index",
+                str(Path(temp_dir) / "media-cache.db"),
+            ]
+            error_output = io.StringIO()
+            with (
+                patch.object(MODULE.sys, "argv", argv),
+                redirect_stderr(error_output),
+            ):
+                with self.assertRaises(SystemExit) as error:
+                    MODULE.main()
+
+        self.assertEqual(error.exception.code, 2)
+        self.assertIn("unrecognized arguments: --index", error_output.getvalue())
+
     def test_channel_filter_matches_sidecar_before_duration_filter(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

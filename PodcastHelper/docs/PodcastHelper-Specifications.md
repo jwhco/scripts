@@ -36,7 +36,7 @@
   - `inventory.py --catalog=A1234B` returns anything flagged for that catalog code, prints a list like `ls -l` to screen.
   - Attributes for each listed item would include the status. Is the media published?
   -  Find desirable content, report it to screen, and get an idea of what can be published.
-  - `inventory.py --min-duration 10m --index --media-root /mnt/e/Media/` would list media that fits duration from index.
+  - `inventory.py --min-duration 600 --media-root /mnt/e/Media/` would list media that fits the duration from the media cache under the media root.
 
 ## Technical
 

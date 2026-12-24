@@ -32,7 +32,6 @@ def parse_sidecar(sidecar_path: Path):
 
 def list_inventory(
     media_root: Path,
-    index_file: Optional[Path] = None,
     catalog: Optional[str] = None,
     min_duration: int = 600,
     channel: Optional[str] = None
@@ -41,7 +40,7 @@ def list_inventory(
     media_root = media_root.resolve()
     results = []
 
-    cache_path = index_file or (
+    cache_path = (
         media_root / media_cache.CACHE_DIRECTORY / media_cache.CACHE_FILENAME
     )
     if not cache_path.is_file():
@@ -124,18 +123,12 @@ def main():
     parser.add_argument('--catalog', type=str, help="Filter by catalog code.")
     parser.add_argument('--channel', type=str, help="Filter by media sidecar channel.")
     parser.add_argument('--min-duration', type=int, default=600, help="Minimum duration in seconds (default: 10 minutes).")
-    parser.add_argument(
-        '--index',
-        type=Path,
-        help="Path to a SQLite media cache (defaults to .podcasthelper/media-cache.db).",
-    )
     parser.add_argument('--media-root', type=Path, required=True, help="Root directory for media files.")
 
     args = parser.parse_args()
 
     list_inventory(
         media_root=args.media_root,
-        index_file=args.index,
         catalog=args.catalog,
         min_duration=args.min_duration,
         channel=args.channel
