@@ -41,23 +41,20 @@
 - Place the filename in YAML front matter using `filename:` attribute. This is to later audit files on disk verses those mentioned in sidecars to determine what hasn't been published yet.
 - Needs to skip recently produced media sidecars. If within the same 24 hours, no need spending the CPU cycles to extract from or check media.
 
-### Continue Batch Operations On Duration Error
+### Continue Batch Operations On Per-File Duration-Probe Failures
 
-- If the `discover.py` script runs into a corrupt or unreadable media file, print error and continue. 
-  - When batch-processing a large library, the script must skip `ffprobe`  error without crashing. 
-  - The error from `ffprobe` has a good textual diplay. However, it cannot cause an exit of the script. As example:
+- If the `discover.py` script runs into a corrupt or unreadable media file, print error and continue batch operations on per-file duration-probe failures.
+  - When batch-processing a large library, the script must skip `ffprobe`  errors without crashing script or risking media cache corruption. 
+  - The "Unable to read media duration" error from `ffprobe` is enough to display. Example:
 
 ```bash
 ERROR: Unable to read media duration for /mnt/f/Media/20250714-Pixel-7a/Camera/PXL_20250706_175021179.mp4: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x5d01f8311980] moov atom not found
 /mnt/f/Media/20250714-Pixel-7a/Camera/PXL_20250706_175021179.mp4: Invalid data found when processing input
 ```
 
-- The user can use the filename that failed to download a backup, replacing the error. 
+- The Operator uses the filename as a reference to find, download, and replace the file which could not be read.
 - Operator will use file-size as a comparison, not a corruption test. If local is smaller, it could have been truncated in transfer.
-  - Operator will need to play both files, however, the script can continue to run through the larger batch.
-
-
-
+  - Operator will need to play both files. Troubleshooting is required. However, the script  continues to run through the larger batch. 
 
 ## User Story
 
