@@ -22,6 +22,11 @@
   - When the `filename` is found in the body of the `--content-root` notes file, but not in the YAML front matter, then write to YAML front matter if it doesn't already exist.
   - When reading files, provide some kind of status on the screen so I can tell if the script is running. When files are modified, mention that, and use an output format similar to Unix log files.
 
+### Clean Reporting Interface
+
+- The media filename and sidecar both have the same name. Only the media sidecar can be edited under VsCode. when reporting, display only the full path to the media sidecar.
+  - While only the relative path is stored in the media-cache, display the full path filename (prepending media-root) to make clickable under Vs Code terminal.
+
 ### Inventory of Published or Unpublished Media 
 
 - Find and report on markdown sidecars that exist in the media root.
@@ -70,8 +75,6 @@ After you audit that sample, then you might as well do something else. When `inv
 
 - User has already done a discovery, markdown sidecar files exist. Now they want to list certain files by status eligible to upload.
     - User runs script, it searches the `--media-root` then reports what is available to review.
-
-
 
  - A podcast channel manager wants to find new content, ready to publish for a specific channel. They have access to the media root and will be uploading files.
    - Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM --sort older --limit 10` 
