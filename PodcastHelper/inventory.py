@@ -68,14 +68,18 @@ def list_inventory(
         query += " ORDER BY path"
 
         for row in connection.execute(query, parameters):
-            sidecar_path = Path(row["sidecar_path"] or "")
-            if not sidecar_path.is_absolute():
+            sidecar_path = (
+                Path(row["sidecar_path"]) if row["sidecar_path"] else None
+            )
+            if sidecar_path is not None and not sidecar_path.is_absolute():
                 sidecar_path = media_root / sidecar_path
+            if sidecar_path is not None:
+                sidecar_path = sidecar_path.resolve()
             metadata = {}
 
             if channel:
-                if not sidecar_path.is_file():
-                    print(f"File Not Found, {sidecar_path}")
+                if sidecar_path is None or not sidecar_path.is_file():
+                    print(f"File Not Found, {sidecar_path or ''}")
                     continue
                 metadata = parse_sidecar(sidecar_path)
                 if metadata.get('channel') != channel:
@@ -85,7 +89,11 @@ def list_inventory(
             if duration_seconds < min_duration:
                 continue
 
-            if not channel and sidecar_path.is_file():
+            if (
+                not channel
+                and sidecar_path is not None
+                and sidecar_path.is_file()
+            ):
                 try:
                     metadata = parse_sidecar(sidecar_path)
                 except (OSError, UnicodeDecodeError) as error:
@@ -101,8 +109,7 @@ def list_inventory(
                 continue
 
             results.append({
-                'media_file': row["path"],
-                'sidecar_file': row["sidecar_path"] or "",
+                'media_sidecar': str(sidecar_path) if sidecar_path else "",
                 'duration': str(timedelta(seconds=duration_seconds)),
                 'catalog': catalog_value,
                 'published': published_value
@@ -114,9 +121,12 @@ def list_inventory(
         connection.close()
 
     # Print results
-    print("Media File\tSidecar File\tDuration\tCatalog\tPublished")
+    print("Media Sidecar\tDuration\tDevice ID\tCatalog\tPublished")
     for result in results:
-        print(f"{result['media_file']}\t{result['sidecar_file']}\t{result['duration']}\t{result['catalog']}\t{result['published']}")
+        print(
+            f"{result['media_sidecar']}\t{result['duration']}\t\t"
+            f"{result['catalog']}\t{result['published']}"
+        )
 
 def main():
     parser = argparse.ArgumentParser(description="Inventory podcast media files.")

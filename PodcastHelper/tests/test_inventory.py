@@ -91,10 +91,10 @@ class InventoryTests(unittest.TestCase):
                 MODULE.list_inventory(root, channel="PHM")
 
             text = output.getvalue()
-            self.assertIn("ready.mp4", text)
+            self.assertIn(str(root / "ready.md"), text)
             self.assertIn("C123", text)
-            self.assertNotIn("unready.mp4", text)
-            self.assertNotIn("other.mp4", text)
+            self.assertNotIn(str(root / "unready.md"), text)
+            self.assertNotIn(str(root / "other-channel.md"), text)
 
     def test_catalog_published_and_defaults_are_read_from_sidecars(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -117,13 +117,17 @@ class InventoryTests(unittest.TestCase):
                 MODULE.list_inventory(root, catalog="C1")
 
             text = output.getvalue()
-            self.assertIn("episode.mp4\tepisode.md\t0:20:00\tC1\t2026-01-02", text)
+            self.assertIn(
+                f"{root / 'episode.md'}\t0:20:00\t\tC1\t2026-01-02", text
+            )
             self.assertNotIn("plain.mp4", text)
 
             output = io.StringIO()
             with redirect_stdout(output):
                 MODULE.list_inventory(root)
-            self.assertIn("plain.mp4\tplain.md\t0:20:00\tN/A\tNo", output.getvalue())
+            self.assertIn(
+                f"{root / 'plain.md'}\t0:20:00\t\tN/A\tNo", output.getvalue()
+            )
 
     def test_missing_sidecar_reports_error_and_continues(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -145,7 +149,7 @@ class InventoryTests(unittest.TestCase):
 
             text = output.getvalue()
             self.assertIn(f"File Not Found, {root / 'missing.md'}", text)
-            self.assertIn("ready.mp4", text)
+            self.assertIn(str(root / "ready.md"), text)
 
 
 if __name__ == "__main__":
