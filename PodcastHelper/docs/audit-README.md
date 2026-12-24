@@ -2,10 +2,22 @@
 
 ## Use Case
 
+### State of a Episode
+
 - For a specific `filename` or `platform`, determine if Markdown episode sidecar has been created. Ability to for episode sidecars by channel, platform, filename, and report.
 - Be able to produce an inventory from cache, scanning content, and as specifically defined. Limit discovery depth as another tool can do that.
+
+
 - Be able to determine if a podcast episode (by media filename, permalink, or episode id) doesn't have a transcript, show notes, social media, or syndication.
     - These things may need to be produced, or otherwise captured through a different process. They are considered missing as an audit tries to determine how far the current state of an episode is from a defined best practice.
+
+### Find Missing Linkage
+
+- Unable to find a file, or a file was corrupt. Trying to determine where the file is located and recover it.
+- Run, `python3 PodcastHelper/audit.py --media-root /mnt/f/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/ --filename PXL_20250705_233334157` to report.
+- Report contains where file is referenced, from meida and episode sidecars.
+- Then check to see if the file is missing. If there is a mention, but no media file, then highlight that in results.
+- May need to store in the media cache the type of camera. If a "Google Pixel 7a" then user will know to look at Google Photos to find an original.
 
 ## Requirements
 

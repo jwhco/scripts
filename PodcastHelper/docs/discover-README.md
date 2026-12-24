@@ -40,6 +40,15 @@
 - When printing file names to screen, or saving them in a sidecar, use something that in a VsCode terminal will be clickable. Ctrl-click to open.
 - Place the filename in YAML front matter using `filename:` attribute. This is to later audit files on disk verses those mentioned in sidecars to determine what hasn't been published yet.
 
+
+- If the `discover.py` script runs into a corrupt image, print error and continue. When batch-processing a large library, the script must skip corrupted files without crashing. 
+  - The error from `ffprobe` is good, however, it cannot cause an exit of the script. 
+  - The user can use the filename that failed to download a backup, replacing the error. Check file sizes. If local is smaller, it could have been truncated in transfer.
+
+
+- Needs to skip recently produced media sidecars. If within the same 24 hours, no need spending the CPU cycles to extract from or check media.
+
+
 ## User Story
 
 - Attaching an external drive of media, a User wants to quickly find media suitable for podcast episodes. Pure discovery.
