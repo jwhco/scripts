@@ -22,3 +22,6 @@
 
 
 
+## Functional
+
+- The episode-cache always had authority over episode sidecar related YAML front matter, and content related files. This includes `type: Transcript` and `type: Proposal` markdown sidecars. Items located in the `--content-root` directory.

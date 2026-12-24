@@ -22,6 +22,13 @@
 - `channel`, represents the brand or website channel.
 - `catalog`, represents the project where the media belongs.
 
+
+Notes:
+
+- Syncronization is done by the tool mentioning both `--media-root` and `--content-root` which also uses a value that syncronizes.
+- When the value is read, it is syncronized between the two media and episode cache. These updates give preference to the source.
+- These syncronizations an be done by calling a media-cache or episode-cache script library. Typically triggered by a new value found in a media or episode sidecar.
+  
 ## Requirements
 
 - All media sidecars are Markdown with YAML front matter. Do everything possible to write compliant markdown and YAML front matter.
@@ -32,12 +39,13 @@
 - A `--random` and `-limit N` arguments so for any other option a shorter list of filenames comes back. This will faciliate a sprint or working session while reducing overwhelm for user.
   - The limit function in this case addresses how many filenames are printed to the screen, not what is written to index.
   - A `--limit` scopes the number of media side cars read with the desired filters, thereby reporting the same number of lines in reporting as the limit.
-  - This use is for testing, or reporting on most recent synced videos. Using `--limit 10 --sort older` would show the *10 oldest media files.*
-  - When you need to find something to publish, a `--sort older` would return oldest files, while a `--sort newer` would list most recent.
+  - This use is for testing, or reporting on most recent synced videos. Using `--limit 10 --sort oldest` would show the *10 oldest media files.*
+  - When you need to find something to publish, a `--sort oldest` would return oldest files, while a `--sort newest` would list most recent.
 
 - If `filename` is put in the YAML front matter, then it will be easier to find in notes and sidecar files.
   - When the `filename` is found in the body of the `--content-root` notes file, but not in the YAML front matter, then write to YAML front matter if it doesn't already exist.
-  - When reading files, provide some kind of status on the screen so I can tell if the script is running. When files are modified, mention that, and use an output format similar to Unix log files.
+  - When reading files, provide some kind of status on the screen so I can tell if the script is running. 
+    - When files are modified, mention that using standard output, then errors, use standard error. Progress is seperate of errors.
 
 ### Clean Reporting Interface
 
@@ -60,6 +68,9 @@ python3 PodcastHelper/inventory.py --published false --content-root /path/to/obs
 ```
 
 - Media whose filename is absent from Markdown is treated as unpublished. A filename on an unchecked     Markdown task (`- [ ]`) is also treated as unpublished. Omit `--published` to retain the default     inventory output.
+  - If the `filename` is on a task that is complete, and the episode sidecar mentioning the `filename` in the YAML front matter is `status: S4-Published` or higher, then media file is published.
+
+- When looking for `filename` in episode sidecars, then exact match file names anywhere in the markdown or YAML front matter count.
 
 - Command line arguement `--published true` shows what media that already exists in the content library. While the `--published false` lists media that has not yet been published.
   - Use this command to determine what work needs to be done. What media exists in the media root that hasn't been referenced in content library.
@@ -67,7 +78,7 @@ python3 PodcastHelper/inventory.py --published false --content-root /path/to/obs
 
 ### Determine Sort Order On Command Line
 
-- Allow a command line sort order, `--sort ` to include `oldest`, `newest`, and `alpha` which would be especially useful when screening media.
+- Allow a command line sort order, `--sort ` to include `oldest`, `newest`, `random`, and `alpha` which would be especially useful when screening media.
   - Also works with `--media-only` and `--sidecar-only` parameters.
 - The `--random` is the same as `--sort random` and is always implemented after a `--limit` in processing. The limit always goes before the sort.
 
@@ -97,7 +108,7 @@ After you audit that sample, then you might as well do something else. When `inv
     - User runs script, it searches the `--media-root` then reports what is available to review.
 
  - A podcast channel manager wants to find new content, ready to publish for a specific channel. They have access to the media root and will be uploading files.
-   - Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM --sort older --limit 10` 
+   - Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM --sort oldest --limit 10` 
    - When `--channel` is supplied, inventory reads the referenced media sidecar and lists only filenames whose `channel` value matches.
   
 

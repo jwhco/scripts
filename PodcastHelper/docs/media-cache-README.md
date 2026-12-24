@@ -33,9 +33,15 @@
 
 ## Technical
 
+
+- The media-cache always had authority over media sidecar related YAML front matter, and physical media files. Items in the `--media-root` directory.
+
 ### Media Cache Is Portable
 
-- A media cache in a `--content-root` library will contain details about many different media devices. 
+
+ - Assign the device at `--media-root` a unique identifier to include on the row of each record created in the media-cache for media files that live physically on that drive.
+
+- A media cache in a `--content-root` library will contain details about many different media devices. The unique identifier will help an Operator find physical files.
   - It is important that a tool knows which files ought to be on the device it can access beause syncing media cache records could allow filename checks to run without the physical device mounted.
   - This is similar to how Adobe Lightroom handles removable media. The media device has an ID, a catalog of images is in Adobe Lightroom to search, some media can be changed, however it syncs when the device is returned.
 - Any function that checks the integrity of the media cache by reviewing local files needs to know which media device is available at `--media-root`. Use a `media-cache.json` control file in the root next to the database to identify.
