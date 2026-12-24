@@ -39,14 +39,24 @@
 - Cache the directories so we aren't running down the entire media root everytime. Assume large number of media files in the tens of thousands.
 - When printing file names to screen, or saving them in a sidecar, use something that in a VsCode terminal will be clickable. Ctrl-click to open.
 - Place the filename in YAML front matter using `filename:` attribute. This is to later audit files on disk verses those mentioned in sidecars to determine what hasn't been published yet.
-
-
-- If the `discover.py` script runs into a corrupt image, print error and continue. When batch-processing a large library, the script must skip corrupted files without crashing. 
-  - The error from `ffprobe` is good, however, it cannot cause an exit of the script. 
-  - The user can use the filename that failed to download a backup, replacing the error. Check file sizes. If local is smaller, it could have been truncated in transfer.
-
-
 - Needs to skip recently produced media sidecars. If within the same 24 hours, no need spending the CPU cycles to extract from or check media.
+
+### Continue Batch Operations On Duration Error
+
+- If the `discover.py` script runs into a corrupt or unreadable media file, print error and continue. 
+  - When batch-processing a large library, the script must skip `ffprobe`  error without crashing. 
+  - The error from `ffprobe` has a good textual diplay. However, it cannot cause an exit of the script. As example:
+
+```bash
+ERROR: Unable to read media duration for /mnt/f/Media/20250714-Pixel-7a/Camera/PXL_20250706_175021179.mp4: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x5d01f8311980] moov atom not found
+/mnt/f/Media/20250714-Pixel-7a/Camera/PXL_20250706_175021179.mp4: Invalid data found when processing input
+```
+
+- The user can use the filename that failed to download a backup, replacing the error. 
+- Operator will use file-size as a comparison, not a corruption test. If local is smaller, it could have been truncated in transfer.
+  - Operator will need to play both files, however, the script can continue to run through the larger batch.
+
+
 
 
 ## User Story
