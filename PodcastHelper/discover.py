@@ -28,6 +28,10 @@ MEDIA_EXTENSIONS = {
 BATCH_SIZE = 500
 
 
+class MediaProbeError(RuntimeError):
+    """A media file could not be probed for its duration."""
+
+
 def ffprobe_duration(path: Path) -> int:
     """Return media duration in seconds, or raise an explicit probe error."""
     try:
@@ -54,13 +58,15 @@ def ffprobe_duration(path: Path) -> int:
     output = result.stdout.strip()
     if result.returncode:
         detail = result.stderr.strip() or "ffprobe could not read the file"
-        raise RuntimeError(f"Unable to read media duration for {path}: {detail}")
+        raise MediaProbeError(
+            f"Unable to read media duration for {path}: {detail}"
+        )
     if not output:
         return 0
     try:
         return max(0, int(round(float(output))))
     except (OverflowError, ValueError) as error:
-        raise RuntimeError(
+        raise MediaProbeError(
             f"ffprobe returned an invalid duration for {path}: {output}"
         ) from error
 
@@ -121,6 +127,7 @@ def discover(
     unchanged = 0
     ineligible_removed = 0
     sidecars_created = 0
+    duration_probe_failures = 0
     pending_records: list[tuple[object, ...]] = []
 
     try:
@@ -196,6 +203,10 @@ def discover(
                     if len(pending_records) >= BATCH_SIZE:
                         media_cache.upsert_media(connection, pending_records)
                         pending_records.clear()
+                except MediaProbeError as error:
+                    print(f"ERROR: {error}", file=sys.stderr)
+                    duration_probe_failures += 1
+                    continue
                 except (OSError, RuntimeError, sqlite3.Error) as error:
                     print(f"ERROR: {error}", file=sys.stderr)
                     return 1
@@ -212,7 +223,8 @@ def discover(
     print(
         f"Scanned {scanned} media files; added or refreshed {refreshed}, "
         f"unchanged {unchanged}, removed {ineligible_removed} below-threshold "
-        f"cache rows, created {sidecars_created} sidecars "
+        f"cache rows, skipped {duration_probe_failures} due to duration-probe "
+        f"errors, created {sidecars_created} sidecars "
         f"(cache: {media_root / media_cache.CACHE_DIRECTORY / media_cache.CACHE_FILENAME})"
     )
     return 0

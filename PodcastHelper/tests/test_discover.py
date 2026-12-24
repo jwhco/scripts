@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import sqlite3
 import tempfile
 import unittest
@@ -17,6 +19,68 @@ SPEC.loader.exec_module(MODULE)
 
 
 class DiscoverCacheTests(unittest.TestCase):
+    def test_duration_probe_failure_skips_file_and_continues(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            unreadable_media = root / "a-unreadable.mp4"
+            readable_media = root / "b-readable.mp4"
+            unreadable_media.write_bytes(b"corrupt")
+            readable_media.write_bytes(b"readable")
+            stderr = io.StringIO()
+            stdout = io.StringIO()
+
+            with (
+                patch.object(
+                    MODULE,
+                    "ffprobe_duration",
+                    side_effect=[
+                        MODULE.MediaProbeError(
+                            f"Unable to read media duration for {unreadable_media}: "
+                            "moov atom not found"
+                        ),
+                        900,
+                    ],
+                ) as probe,
+                contextlib.redirect_stderr(stderr),
+                contextlib.redirect_stdout(stdout),
+            ):
+                result = MODULE.discover(root)
+
+            self.assertEqual(result, 0)
+            self.assertEqual(probe.call_count, 2)
+            self.assertIn("moov atom not found", stderr.getvalue())
+            self.assertIn(
+                "skipped 1 due to duration-probe errors", stdout.getvalue()
+            )
+            with sqlite3.connect(root / ".podcasthelper" / "media-cache.db") as connection:
+                cached_paths = connection.execute(
+                    "SELECT path FROM media ORDER BY path"
+                ).fetchall()
+            self.assertEqual(cached_paths, [("b-readable.mp4",)])
+            self.assertFalse((root / "a-unreadable.md").exists())
+            self.assertTrue((root / "b-readable.md").is_file())
+
+    def test_probe_environment_error_still_aborts_scan(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "a.mp4").write_bytes(b"media")
+            (root / "b.mp4").write_bytes(b"media")
+
+            with (
+                patch.object(
+                    MODULE,
+                    "ffprobe_duration",
+                    side_effect=RuntimeError(
+                        "ffprobe not found; install ffmpeg and ensure ffprobe is on PATH"
+                    ),
+                ) as probe,
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                result = MODULE.discover(root)
+
+            self.assertEqual(result, 1)
+            self.assertEqual(probe.call_count, 1)
+
     def test_builds_sqlite_cache_and_sidecars_for_supported_media(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
