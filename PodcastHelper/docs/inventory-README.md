@@ -8,10 +8,21 @@
 
 ## Specification
 
+### Optimize To Minimize Scanning Filesystem
+
+- Prefer the media-cache and, when `--content-root` is supplied, the episode-cache for reporting and filtering. Do not walk either root or reread cache-covered sidecars during an ordinary inventory.
+- If a required value is missing from a cache, read only the relevant source file(s) and update the applicable cache when appropriate. Cache age alone does not make an entry stale or trigger a scan.
+- `--refresh` is the explicit opt-in to read relevant files from disk even when cache entries are available. Update the applicable cache from those files before producing the report.
+- For example, `python3 PodcastHelper/inventory.py --media-root /mnt/f/Media/ --channel CEP --refresh` refreshes relevant media-sidecar data before reporting. When `--content-root` is also supplied, refresh the relevant episode-sidecar data as well.
+- Refresh is limited to the roots and records relevant to the requested inventory; a full discovery of unindexed media remains the responsibility of `discover.py`.
+
+> **Implementation note:** `inventory.py` does not currently accept `--refresh`; this is the required behavior for that option, not a description of the current CLI.
+
 ### Command Line Arguments
 
 - `--media-only` reports a list of filenames with relative path to the `--media-root` location. Nothing else.
 - `--sidecar-only` reports a list of filenames with relative path to `--media-root` location. Nothing else.
+- `--refresh` reads relevant source files and updates the applicable cache before reporting, even when cache entries are available. This option is specified but is not yet implemented by `inventory.py`.
 
 ### YAML Front Matter
 
