@@ -147,12 +147,23 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(listed_sidecars, {"unpublished.md"})
 
             output = io.StringIO()
-            with redirect_stdout(output):
-                MODULE.list_inventory(
-                    media_root,
-                    content_root=content_root,
-                    published=True,
-                )
+            with (
+                patch.object(
+                    MODULE.sys,
+                    "argv",
+                    [
+                        "inventory.py",
+                        "--media-root",
+                        str(media_root),
+                        "--content-root",
+                        str(content_root),
+                        "--published",
+                        "true",
+                    ],
+                ),
+                redirect_stdout(output),
+            ):
+                MODULE.main()
             listed_sidecars = {
                 line.split("\t", 1)[0]
                 for line in output.getvalue().splitlines()[1:]
@@ -160,6 +171,31 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(
                 listed_sidecars, {"published.md", "sidecar-linked.md"}
             )
+
+    def test_publish_alias_is_not_supported(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            error_output = io.StringIO()
+            with (
+                patch.object(
+                    MODULE.sys,
+                    "argv",
+                    [
+                        "inventory.py",
+                        "--media-root",
+                        temp_dir,
+                        "--content-root",
+                        temp_dir,
+                        "--publish",
+                        "true",
+                    ],
+                ),
+                redirect_stderr(error_output),
+            ):
+                with self.assertRaises(SystemExit) as error:
+                    MODULE.main()
+
+        self.assertEqual(error.exception.code, 2)
+        self.assertIn("unrecognized arguments: --publish", error_output.getvalue())
 
     def test_index_option_is_not_supported(self):
         with tempfile.TemporaryDirectory() as temp_dir:

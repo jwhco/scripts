@@ -448,7 +448,9 @@ def list_inventory(
         )
 
 def main():
-    parser = argparse.ArgumentParser(description="Inventory podcast media files.")
+    parser = argparse.ArgumentParser(
+        description="Inventory podcast media files.", allow_abbrev=False
+    )
     parser.add_argument('--catalog', type=str, help="Filter by catalog code.")
     parser.add_argument('--channel', type=str, help="Filter by media sidecar channel.")
     parser.add_argument('--min-duration', type=int, default=600, help="Minimum duration in seconds (default: 10 minutes).")
