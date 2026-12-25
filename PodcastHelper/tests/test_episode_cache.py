@@ -129,6 +129,14 @@ class EpisodeCacheTests(unittest.TestCase):
             (content_root / "transcript.md").write_text(
                 "---\ntype: Transcript\n---\n"
             )
+            (content_root / "Podcast-Template.md").write_text(
+                "---\ntype: Podcast\n---\n"
+            )
+            templates = content_root / "Templates"
+            templates.mkdir()
+            (templates / "hidden-episode.md").write_text(
+                "---\ntype: Podcast\n---\n"
+            )
             hidden = content_root / ".private"
             hidden.mkdir()
             (hidden / "hidden.md").write_text("---\ntype: Podcast\n---\n")
@@ -191,6 +199,7 @@ class EpisodeCacheTests(unittest.TestCase):
             content_root = Path(temp_dir)
             for name, yaml_type in (
                 ("podcast.md", "Podcast"),
+                ("alternate.markdown", "Podcast"),
                 ("webinar.md", "Webinar"),
                 ("training.md", "Training"),
                 ("short.md", "Short"),
@@ -208,9 +217,14 @@ class EpisodeCacheTests(unittest.TestCase):
                     row["type"]
                     for row in connection.execute("SELECT type FROM episodes")
                 }
+                paths = {
+                    row["path"]
+                    for row in connection.execute("SELECT path FROM episodes")
+                }
             finally:
                 connection.close()
             self.assertEqual(types, {"Podcast", "Webinar", "Training"})
+            self.assertIn("alternate.markdown", paths)
 
 
 if __name__ == "__main__":

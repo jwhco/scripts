@@ -77,13 +77,20 @@ def read_markdown(path: Path) -> Tuple[Path, Optional[str], Optional[object]]:
 
 
 def find_markdown_files(root: Path) -> Iterator[Path]:
-    for directory, dirnames, filenames in os.walk(root):
+    def raise_walk_error(error: OSError) -> None:
+        raise error
+
+    for directory, dirnames, filenames in os.walk(root, onerror=raise_walk_error):
         dirnames[:] = sorted(
             name for name in dirnames
-            if not name.startswith(".")
+            if not name.startswith(".") and "Template" not in name
         )
         for filename in sorted(filenames):
-            if filename.startswith(".") or not filename.lower().endswith(".md"):
+            if (
+                filename.startswith(".")
+                or "Template" in filename
+                or Path(filename).suffix.lower() not in {".md", ".markdown"}
+            ):
                 continue
             yield Path(directory) / filename
 

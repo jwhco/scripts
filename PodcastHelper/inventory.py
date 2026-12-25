@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
 
 from scriptlib.markdown import (
     FrontMatterError,
+    find_markdown_files,
     read_yaml_front_matter,
 )
 from scriptlib import episode_cache, media_cache
@@ -101,90 +102,72 @@ def refresh_episode_cache(
             connection, EXCLUDED_EPISODE_SIDECAR_TYPES
         )
 
-        def raise_walk_error(error: OSError) -> None:
-            raise error
-
-        for directory, dirnames, filenames in os.walk(
-            content_root, onerror=raise_walk_error
-        ):
-            dirnames[:] = sorted(
-                name for name in dirnames if not name.startswith(".")
-            )
-            for name in sorted(filenames):
-                if name.startswith(".") or not name.lower().endswith(".md"):
-                    continue
-                if limit is not None and indexed >= limit:
-                    break
-
-                path = Path(directory) / name
-                try:
-                    stat_result = path.stat()
-                    metadata = parse_sidecar(path)
-                    sidecar_type = _metadata_text(metadata, "type")
-                    relative_path = path.relative_to(content_root).as_posix()
-                    existing = episode_cache.get_episode(connection, relative_path)
-                    if (
-                        sidecar_type is None
-                        or sidecar_type.casefold() not in selected_types
-                    ):
-                        if (
-                            existing
-                            and (existing["type"] or "").casefold()
-                            in selected_types
-                        ):
-                            episode_cache.remove_episode(connection, relative_path)
-                        continue
-                    tags_value = metadata.get("tags", [])
-                    if not isinstance(tags_value, list):
-                        tags_value = [tags_value]
-                    tags = "|" + "|".join(
-                        str(tag).strip().lower()
-                        for tag in tags_value
-                        if str(tag).strip()
-                    ) + "|"
-                    existing = episode_cache.get_episode(
-                        connection, relative_path
-                    )
-                    pending.append({
-                        "path": relative_path,
-                        "filename": _metadata_text(metadata, "filename"),
-                        "type": _metadata_text(metadata, "type"),
-                        "permalink": _metadata_text(metadata, "permalink"),
-                        "canonical": _metadata_text(metadata, "canonical"),
-                        "channel": _metadata_text(metadata, "channel"),
-                        "catalog": _metadata_text(metadata, "catalog"),
-                        "published": _metadata_text(metadata, "published"),
-                        "status": _metadata_text(metadata, "status"),
-                        "media_label": _metadata_text(metadata, "media_label"),
-                        "media_path": _metadata_text(metadata, "media_path"),
-                        "source_mtime_ns": stat_result.st_mtime_ns,
-                        "source_size": stat_result.st_size,
-                        "cache_created": (
-                            existing["cache_created"] if existing else now
-                        ),
-                        "cache_modified": now,
-                        "cache_state": "indexed",
-                        "tags": tags,
-                        "extra_meta": json.dumps(
-                            metadata,
-                            ensure_ascii=False,
-                            sort_keys=True,
-                            default=str,
-                        ),
-                    })
-                    indexed += 1
-                    if len(pending) >= BATCH_SIZE:
-                        episode_cache.upsert_episodes(connection, pending)
-                        pending.clear()
-                except (OSError, UnicodeDecodeError, FrontMatterError) as error:
-                    failures += 1
-                    print(
-                        f"Unable to read sidecar {path}: {error}",
-                        file=sys.stderr,
-                    )
-
+        for path in find_markdown_files(content_root):
             if limit is not None and indexed >= limit:
                 break
+
+            try:
+                stat_result = path.stat()
+                metadata = parse_sidecar(path)
+                sidecar_type = _metadata_text(metadata, "type")
+                relative_path = path.relative_to(content_root).as_posix()
+                existing = episode_cache.get_episode(connection, relative_path)
+                if (
+                    sidecar_type is None
+                    or sidecar_type.casefold() not in selected_types
+                ):
+                    if (
+                        existing
+                        and (existing["type"] or "").casefold()
+                        in selected_types
+                    ):
+                        episode_cache.remove_episode(connection, relative_path)
+                    continue
+                tags_value = metadata.get("tags", [])
+                if not isinstance(tags_value, list):
+                    tags_value = [tags_value]
+                tags = "|" + "|".join(
+                    str(tag).strip().lower()
+                    for tag in tags_value
+                    if str(tag).strip()
+                ) + "|"
+                pending.append({
+                    "path": relative_path,
+                    "filename": _metadata_text(metadata, "filename"),
+                    "type": _metadata_text(metadata, "type"),
+                    "permalink": _metadata_text(metadata, "permalink"),
+                    "canonical": _metadata_text(metadata, "canonical"),
+                    "channel": _metadata_text(metadata, "channel"),
+                    "catalog": _metadata_text(metadata, "catalog"),
+                    "published": _metadata_text(metadata, "published"),
+                    "status": _metadata_text(metadata, "status"),
+                    "media_label": _metadata_text(metadata, "media_label"),
+                    "media_path": _metadata_text(metadata, "media_path"),
+                    "source_mtime_ns": stat_result.st_mtime_ns,
+                    "source_size": stat_result.st_size,
+                    "cache_created": (
+                        existing["cache_created"] if existing else now
+                    ),
+                    "cache_modified": now,
+                    "cache_state": "indexed",
+                    "tags": tags,
+                    "extra_meta": json.dumps(
+                        metadata,
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        default=str,
+                    ),
+                })
+                indexed += 1
+                if len(pending) >= BATCH_SIZE:
+                    episode_cache.upsert_episodes(connection, pending)
+                    pending.clear()
+            except (OSError, UnicodeDecodeError, FrontMatterError) as error:
+                failures += 1
+                print(
+                    f"Unable to read sidecar {path}: {error}",
+                    file=sys.stderr,
+                )
 
         episode_cache.upsert_episodes(connection, pending)
     except (OSError, sqlite3.Error) as error:

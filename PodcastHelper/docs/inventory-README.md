@@ -27,6 +27,7 @@
 - `--catalog`
 - `--yaml-type TYPE` filters content-root episode sidecars by front-matter `type`. It may be repeated. Without it, inventory uses `Podcast`, `Webinar`, and `Training`; `Proposal` and `Transcript` are excluded.
 - Inventory reads Markdown line-by-line only through the closing YAML front-matter delimiter and parses that section with `yaml.safe_load()`. It does not read the Markdown body for inventory comparisons. Malformed front matter is reported and skipped rather than treated as empty metadata.
+- Content-root discovery processes only `.md` and `.markdown` files. It skips hidden directories, directories whose names contain `Template` (including `Templates`), and Markdown filenames containing `Template`.
 
 
 
