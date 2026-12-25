@@ -86,12 +86,18 @@ If ran in the Obsidian vault (or content library) the markdown syndication sidec
 
 ### Exporting Podcast Length Media
 
+- Export media file to updload from a different machine, or for editing, or other processing.
+
+Steps:
+
 1. Make sure media directory is online,
-2. Make sure export media attached,
-3. Run `discover.py` to find podcasts from media directory,
-4. Run `export.py` to push to external media,
-5. Provide a report to user,
-6. END
+   1. Make sure export media attached,
+2. Run, "Process Media Device", to find eligible media.
+3. Run, `export.py --media-root /mnt/f/Media/ --filename PXL_20250705_233334157 --export-root /mnt/g/` to push to external media. 
+   1. Use this when uploading or working remote.
+   2. Copy both media and media sidecar.
+4. Provide a report to user,
+5. END
 
 ## Configuration
 
