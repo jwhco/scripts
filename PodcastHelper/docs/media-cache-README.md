@@ -94,13 +94,16 @@
 - The media cache is located in the `--media-root` of a physical file system on a unique device. Capture the device media label, or some unique reference to find that device if it is removed.
     - All functions around the media library and tool usage needs to understand a media library can be off-line. Or be located at the same path when removable devices are switched.
     - It is also possible for a media device on `/mnt/e/Media` today to be on `/mnt/d/Media` tomorrow due to the order USB drives are inserted in a machine. Or change in mount point between two systems.
-- Maintain dates in rows that define when the row was updated, when the media files and sidecars were updated.
-  - This is to save time on disk reads, only updating older records. Also to make sure there is a cache entry after a media file is created, and if the media sidecar is modified more recent than entry.
-    - Maintain the last modified date of both the media sidecar and media file in cache to know if outside file has changed based on basic file check. 
+- Maintain dates in rows that define when the row was updated, when the media files and sidecars were updated. 
+  - Cache-backed reports and lookups must use existing cache values without scanning the media root or rereading cache-covered files; a cache entry's age alone does not trigger a disk read.
+  - Use timestamps to compare source and cached values only when an explicit refresh or cache miss requires reading the source; timestamps must not automatically trigger a disk scan.
+  - Ensure newly created media and changed sidecars are reconciled when a source read is explicitly requested.
+    - Maintain the last modified date of both the media sidecar and media file in cache to know if outside file has changed when refreshing or resolving a cache miss.
   - To prevent multiple parts of the tools running concurrently from needlessly updating cache entries.
 
 ## Tool Interaction With Cache
 
+- When a command supports `--refresh`, read relevant media and sidecar files even if matching cache entries exist, update the media-cache, then return results from the refreshed cache.
 - Any tool that uses `--update-cache` will execute specific task relevant to the tool, then only update those elements in cache.
   - Every tool will have its own rules about what consitutes as good cache entry related to that tool.
   - These functions are used by the `PodcastHelper/media-cache.py --check-logic` which is the only function looking at data.

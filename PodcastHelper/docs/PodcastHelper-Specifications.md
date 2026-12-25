@@ -7,7 +7,16 @@
   - These map together to provide a complete picture of the podcast episode.
   - Together they are the source of any show notes or episode promotion.
 
-### Procedural
+
+### Command Linke Arguments
+
+-  `--refresh` is the explicit opt-in to reread relevant source files and update the applicable cache before reporting.
+
+- `--media-root`
+- `--content-root`
+- `-media-file`
+
+### Procedural Approach
 
 1. Find podcast-length media files,
    1. Build a list in the media root,
@@ -24,6 +33,17 @@
 - If a sidecar already exists, don't create it again, instead update the current file. When searching for files, give preference to sidecar.
   - Save disk reads by using values in sidecar rather than extracting it from the media.
 - Express duration as "HH:mm:ss" rather than number of minutes.
+
+### Cache-First Data Access
+
+- When a relevant media-cache or episode-cache is available, use it as the preferred source for reporting, filtering, and lookups. 
+  - Do not walk the corresponding directory tree or reread cache-covered files just to produce those results.
+- The media-cache covers media-root records and media-sidecar metadata. 
+  - The episode-cache covers content-root episode and related sidecar records. 
+  - When both are available, use both for their respective data and correlate records through their shared identifiers; do not rescan disk to reconcile the caches.
+- If a required record or value is missing from cache, read only the source file(s) needed to resolve that cache miss and update the cache when appropriate. A cache entry's age alone does not trigger a disk scan.
+- `--refresh` is the explicit override: read the relevant source files on disk even when a cache is available, update the applicable cache, then produce the requested result. Limit refresh work to the roots and records in scope for the command.
+- Commands whose purpose is to discover files not yet indexed (such as media discovery) must scan the relevant filesystem as part of that task; ordinary cache-backed reports and lookups must not silently become discovery scans.
 
 ### Commands
 

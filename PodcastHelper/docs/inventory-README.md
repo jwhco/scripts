@@ -8,6 +8,8 @@
 
 ## Specification
 
+- Currently, inventory uses the media-cache for media paths and durations but still reads sidecars for `channel`, `catalog`, and `published`; full cache-first reporting requires those values in the cache.
+
 ### Optimize To Minimize Scanning Filesystem
 
 - Prefer the media-cache and, when `--content-root` is supplied, the episode-cache for reporting and filtering. Do not walk either root or reread cache-covered sidecars during an ordinary inventory.
@@ -16,13 +18,16 @@
 - For example, `python3 PodcastHelper/inventory.py --media-root /mnt/f/Media/ --channel CEP --refresh` refreshes relevant media-sidecar data before reporting. When `--content-root` is also supplied, refresh the relevant episode-sidecar data as well.
 - Refresh is limited to the roots and records relevant to the requested inventory; a full discovery of unindexed media remains the responsibility of `discover.py`.
 
-> **Implementation note:** `inventory.py` does not currently accept `--refresh`; this is the required behavior for that option, not a description of the current CLI.
-
 ### Command Line Arguments
 
 - `--media-only` reports a list of filenames with relative path to the `--media-root` location. Nothing else.
 - `--sidecar-only` reports a list of filenames with relative path to `--media-root` location. Nothing else.
-- `--refresh` reads relevant source files and updates the applicable cache before reporting, even when cache entries are available. This option is specified but is not yet implemented by `inventory.py`.
+- `--refresh` reads relevant source files and updates the applicable cache before reporting, even when cache entries are available. 
+  - This option is specified but is not yet implemented by `inventory.py`.
+- `--channel`
+- `--catalog`
+
+
 
 ### YAML Front Matter
 

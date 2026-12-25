@@ -13,6 +13,10 @@
 - Access to routines is located in a shared library so all other scripts can access to add, remove, and change records in the episode cache. 
 - The majority of tools will only modify records discovered at their specific stage from markdown sidecar files. The majority of building of the cache comes from `inventory.py` reading from `type: Podcast` and `type: Webinar` markdown sidecar files.
 
+- Prefer the episode-cache for content-root reports, filters, and lookups whenever it is available. Do not walk the content root or reread sidecars whose required data is already cached.
+- A cache miss may require reading the relevant source sidecar and updating the cache; cache age alone does not trigger a scan. 
+  - When a command supports `--refresh`, it must read relevant source sidecars even when matching cache entries exist, update the episode-cache, and then report from the refreshed data.
+- When both media-cache and episode-cache are available, use each for the records it owns and correlate them through shared identifiers. Do not rescan either root solely to reconcile the two caches.
 
 - Documentation needs to be clear enough that third-party applications can use the episode cache. This will allow for status dashboards and future graphical reports.
 

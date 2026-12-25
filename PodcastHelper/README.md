@@ -39,7 +39,7 @@ Roadmap:
 - **Setup a media directory**, example `/media/YYYY-MM-DD/` to organize by date. Metadata sidecars will be created next to media. An index will be created in the root.
 - **Setup a content library**, a Markdown text directory often behind a note-taking application like Obsidian or Zettlr. This folder is a git repository. It contains draft and finished markdown episode sidecars. Best if next to the script folder.
 
-## Scripts
+## Tool Inventory
 
 - `discover.py` finds media eligible to become podcasts from specific media library. Builds a cache file for other tools to reference. Creates media sidecars for capturing discovery details.
 - `sidecar.py`
@@ -48,6 +48,7 @@ Roadmap:
 - `build-podcast-syndication.py`
 - `audit.py` runs inventory of tests against an episode. Determine if an episode exists, current status, and if it meets baseline best practice.
 
+Reporting and lookup commands should prefer available media and episode caches rather than scanning directories or rereading cache-covered files.
 
 ## Usage
 

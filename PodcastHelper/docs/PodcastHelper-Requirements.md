@@ -42,6 +42,11 @@ Make it easier to publish all relevant media and handling large files associated
 
 ## Requirements
 
+- Prefer an available media-cache or episode-cache for reporting, filtering, and lookups. Do not scan a root or reread files whose required data is already available in cache.
+  - Read source files only to resolve a cache miss or missing required value, and update the applicable cache when appropriate. Cache age alone must not cause an automatic scan.
+  - When a command supports `--refresh`, it must read the relevant source files even when the cache is available, update the applicable cache, and then produce the result. Refresh is scoped to the command's selected roots and records.
+  - A discovery command may scan for files not yet indexed because filesystem discovery is its explicit purpose. A report or lookup must not silently perform that scan.
+
 - These tools aren't there to replace podcast development platforms like Descript, CastMagic, and such. It is to handle a local content and media libraries.
   - When a podcaster has a library of materials, how to find content ready to become an episode. Then how to keep track of back catalog elements for monetization.
   - When publishing, scripts manage the local copies of transcripts and promotions connecting podcast episodes to product offers.

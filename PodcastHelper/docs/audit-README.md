@@ -6,6 +6,8 @@
 
 - For a specific `filename` or `platform`, determine if Markdown episode sidecar has been created. Ability to for episode sidecars by channel, platform, filename, and report.
 - Be able to produce an inventory from cache, scanning content, and as specifically defined. Limit discovery depth as another tool can do that.
+- Prefer the media-cache and episode-cache for audit lookups when available. 
+  - Read only relevant source files for cache misses; an explicit `--refresh` must read the relevant files even when cache entries exist and update the applicable cache before reporting.
 
 
 - Be able to determine if a podcast episode (by media filename, permalink, or episode id) doesn't have a transcript, show notes, social media, or syndication.
@@ -28,7 +30,7 @@
 - The inventory of Zoom Clips, allows subsitution of other platforms. Scan all markdown in a content library, find the Zoom Clip link reference. Write into the podcast helper task as most Zoom Clips are `type: Podcast` or `type: Webinar` sidecar.
 - Be able to do an episode audit on different media types. Including specific file names and certain platforms. Platforms to support, Zoom Clips, media file names, and third-party recording platforms like Riverside, Fire Fly, and cloud hosted.
 
-- User wants to do a deep scan beyond the cache file, then `--discover` kicks off the `discover.py` script with appropriate options. This will rebuild the cache, then run the search.
+- User wants to discover files beyond the cache, then `--discover` kicks off the `discover.py` script with appropriate options. This scans for unindexed media and updates the cache before the audit continues.
 - Audit reports like the boot up on a Linux machine. Run audits according to command line option, going through the checks reporting {OK, ERR, NA} depending on return state.
 
 ## Specifications
