@@ -149,4 +149,14 @@ ffprobe -i PXL_20250301_191304585.mp4 -show_format -v quiet | grep duration
 - User needs to be able to go through sidecards, update metadata, then extract into a report so files can be uploaded.
 - An inventory tool to develop a pick list. Media can be published, the report format supports ctrl-click in vscode to edit files on the screen.
 
+
+### Definition of YAML Values
+
+- `published`, date YYYY-MM-DD. When the media, that makes up an episode, as published on a third-party platform for the audience.
+- `created`, date YYYY-MM-DD. When the media that makes up an episode was originally created.
+- `date`, date YYYY-MM-DD. The date a sidecar was first created. Often signaling when work was started. Not changed after initial creation of the sidecar.
+- `updated`, date YYYY-MM-DD. When a cache record row, sidecar, or details on a third-party pertaining to an episode is updated.
+
+These YAML front matter values are consistent, whether stored in a cache, or sidecar. They don't change in this specification.
+
 /EOF/
