@@ -255,11 +255,72 @@ def list_inventory(
     media_root: Path,
     catalog: Optional[str] = None,
     min_duration: int = 600,
-    channel: Optional[str] = None
+    channel: Optional[str] = None,
+    content_root: Optional[Path] = None,
+    published: Optional[bool] = None,
 ):
     """List media files based on filters."""
     media_root = media_root.resolve()
     results = []
+
+    published_filenames: set[str] = set()
+    if published is not None:
+        if content_root is None:
+            print(
+                "--published requires --content-root.",
+                file=sys.stderr,
+            )
+            return 2
+        content_root = content_root.expanduser().resolve()
+        if not content_root.is_dir():
+            print(
+                f"Content root is not a directory: {content_root}",
+                file=sys.stderr,
+            )
+            return 2
+        episode_cache_path = (
+            content_root
+            / episode_cache.CACHE_DIRECTORY
+            / episode_cache.CACHE_FILENAME
+        )
+        if not episode_cache_path.is_file():
+            print(
+                f"Episode cache not found at {episode_cache_path}. "
+                "Run inventory.py --content-root <path> --refresh first.",
+                file=sys.stderr,
+            )
+            return 1
+        try:
+            content_connection = episode_cache.connect_readonly(
+                episode_cache_path
+            )
+        except sqlite3.Error as error:
+            print(
+                f"Error: Unable to read episode cache at "
+                f"{episode_cache_path}: {error}",
+                file=sys.stderr,
+            )
+            return 1
+        try:
+            for row in content_connection.execute(
+                "SELECT filename, media_path, media_label FROM episodes"
+            ):
+                for value in row:
+                    if value:
+                        filename = Path(
+                            str(value).strip().replace("\\", "/")
+                        ).stem.casefold()
+                        if filename:
+                            published_filenames.add(filename)
+        except sqlite3.Error as error:
+            print(
+                f"Error: Unable to query episode cache at "
+                f"{episode_cache_path}: {error}",
+                file=sys.stderr,
+            )
+            return 1
+        finally:
+            content_connection.close()
 
     cache_path = (
         media_root / media_cache.CACHE_DIRECTORY / media_cache.CACHE_FILENAME
@@ -279,7 +340,7 @@ def list_inventory(
 
     try:
         query = """
-            SELECT path, sidecar_path, duration_seconds
+            SELECT path, filename, sidecar_path, duration_seconds
             FROM media
         """
         parameters = ()
@@ -289,6 +350,12 @@ def list_inventory(
         query += " ORDER BY path"
 
         for row in connection.execute(query, parameters):
+            is_published = (
+                str(row["filename"]).casefold() in published_filenames
+            )
+            if published is not None and is_published != published:
+                continue
+
             sidecar_reference = (
                 Path(row["sidecar_path"]) if row["sidecar_path"] else None
             )
@@ -387,6 +454,14 @@ def main():
         '--content-root', type=Path, help="Root directory for episode content."
     )
     parser.add_argument(
+        '--published',
+        choices=('true', 'false'),
+        help=(
+            "Filter media by whether an episode sidecar references its filename. "
+            "Requires --content-root."
+        ),
+    )
+    parser.add_argument(
         '--limit', type=int, help="Limit the number of records processed or displayed."
     )
     parser.add_argument(
@@ -407,6 +482,8 @@ def main():
         parser.error("--limit must be greater than zero")
     if args.content_root is None and args.media_root is None:
         parser.error("one of --media-root or --content-root is required")
+    if args.published is not None and args.content_root is None:
+        parser.error("--published requires --content-root")
     if args.content_root is not None and args.media_root is None:
         return list_episode_inventory(
             args.content_root,
@@ -421,11 +498,15 @@ def main():
         if result:
             return result
 
-    list_inventory(
+    return list_inventory(
         media_root=args.media_root,
         catalog=args.catalog,
         min_duration=args.min_duration,
-        channel=args.channel
+        channel=args.channel,
+        content_root=args.content_root,
+        published=(
+            args.published == 'true' if args.published is not None else None
+        ),
     )
 
 if __name__ == '__main__':

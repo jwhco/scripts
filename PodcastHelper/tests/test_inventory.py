@@ -44,6 +44,82 @@ def build_cache(root: Path, records: list[tuple[str, int, str]]) -> None:
 
 
 class InventoryTests(unittest.TestCase):
+    def test_published_filter_matches_episode_filename_and_sidecar_media_fields(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            media_root = root / "media"
+            content_root = root / "content"
+            media_root.mkdir()
+            content_root.mkdir()
+            build_cache(
+                media_root,
+                [
+                    ("published.mp4", 1200, "published.md"),
+                    ("sidecar-linked.mp4", 1200, "sidecar-linked.md"),
+                    ("unpublished.mp4", 1200, "unpublished.md"),
+                ],
+            )
+            connection = MODULE.episode_cache.connect(content_root)
+            try:
+                with connection:
+                    connection.executemany(
+                        """
+                        INSERT INTO episodes (
+                            path, filename, media_path, source_mtime_ns,
+                            source_size, cache_created, cache_modified
+                        ) VALUES (?, ?, ?, 0, 0, 'now', 'now')
+                        """,
+                        [
+                            ("published-episode.md", "PUBLISHED.mov", None),
+                            (
+                                "sidecar-episode.md",
+                                None,
+                                "folder/sidecar-linked.mp4",
+                            ),
+                        ],
+                    )
+            finally:
+                connection.close()
+
+            output = io.StringIO()
+            with (
+                patch.object(
+                    MODULE.sys,
+                    "argv",
+                    [
+                        "inventory.py",
+                        "--media-root",
+                        str(media_root),
+                        "--content-root",
+                        str(content_root),
+                        "--published",
+                        "false",
+                    ],
+                ),
+                redirect_stdout(output),
+            ):
+                MODULE.main()
+            listed_sidecars = {
+                line.split("\t", 1)[0]
+                for line in output.getvalue().splitlines()[1:]
+            }
+            self.assertEqual(listed_sidecars, {"unpublished.md"})
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                MODULE.list_inventory(
+                    media_root,
+                    content_root=content_root,
+                    published=True,
+                )
+            listed_sidecars = {
+                line.split("\t", 1)[0]
+                for line in output.getvalue().splitlines()[1:]
+            }
+            self.assertEqual(
+                listed_sidecars, {"published.md", "sidecar-linked.md"}
+            )
+
     def test_index_option_is_not_supported(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             argv = [

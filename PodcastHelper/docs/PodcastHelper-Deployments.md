@@ -50,7 +50,9 @@ Steps:
     1. Determines what is eligible by searching the media root for audio and video longer than 10 minutes.
     2. At this point it doesn't know anything about the content library. Focus is on the media device discovery.
 2. Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/` list all potiential episodes.
-    1. Applying the `--published false` command line argument will show all eligible media not yet represented in episode sidecars or todo tasks in the content library.
+    1. Applying `--published false` with both roots supplied compares media-cache filenames against `filename`, `media_path`, and `media_label` fields in the episode cache. 
+       1.  Build or refresh that cache first with `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/User/GitHub/obsidian/ --yaml-type Podcast --refresh`. 
+   1.  Media with no matching episode-sidecar reference is listed.
     2. Reports podcast media eligible for publication according to conditions established by the command line. Reporting the name of the media or episode sidecar.
     3. It will be the media sidecar for unpublished, and episode sidecar for published episodes.
 3. Select episode from names provided.
