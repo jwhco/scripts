@@ -258,6 +258,7 @@ def list_inventory(
     channel: Optional[str] = None,
     content_root: Optional[Path] = None,
     published: Optional[bool] = None,
+    limit: Optional[int] = None,
 ):
     """List media files based on filters."""
     media_root = media_root.resolve()
@@ -430,6 +431,8 @@ def list_inventory(
                 'catalog': catalog_value,
                 'published': published_value
             })
+            if limit is not None and len(results) >= limit:
+                break
     except sqlite3.Error as error:
         print(f"Error: Unable to query media cache at {cache_path}: {error}")
         return
@@ -507,6 +510,7 @@ def main():
         published=(
             args.published == 'true' if args.published is not None else None
         ),
+        limit=args.limit,
     )
 
 if __name__ == '__main__':

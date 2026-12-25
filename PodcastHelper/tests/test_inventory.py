@@ -44,6 +44,47 @@ def build_cache(root: Path, records: list[tuple[str, int, str]]) -> None:
 
 
 class InventoryTests(unittest.TestCase):
+    def test_published_filter_limit_caps_displayed_media_rows(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            media_root = root / "media"
+            content_root = root / "content"
+            media_root.mkdir()
+            content_root.mkdir()
+            build_cache(
+                media_root,
+                [
+                    (f"unpublished-{index:02}.mp4", 1200, f"{index:02}.md")
+                    for index in range(12)
+                ],
+            )
+            connection = MODULE.episode_cache.connect(content_root)
+            connection.close()
+
+            output = io.StringIO()
+            with (
+                patch.object(
+                    MODULE.sys,
+                    "argv",
+                    [
+                        "inventory.py",
+                        "--media-root",
+                        str(media_root),
+                        "--content-root",
+                        str(content_root),
+                        "--published",
+                        "false",
+                        "--limit",
+                        "10",
+                    ],
+                ),
+                redirect_stdout(output),
+            ):
+                MODULE.main()
+
+            rows = output.getvalue().splitlines()[1:]
+            self.assertEqual(len(rows), 10)
+
     def test_published_filter_matches_episode_filename_and_sidecar_media_fields(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
