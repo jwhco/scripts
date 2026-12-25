@@ -97,7 +97,8 @@ Make it easier to publish all relevant media and handling large files associated
 
 ### Building Cross-Script Inventory Index
 
-- The `index.csv`  isn't meant to be human-readable, it is a cache file for building sidecars. Maintain duration in minutes, reference file names, and use to allow multiple system processing. 
+- The media-cache goes with the media device or library, as well as syncronized with an episode-cache when a content library is defined.  
+  - It isn't meant to be human-readable, it is a cache file for building sidecars. Maintain duration in minutes, reference file names, and use to allow multiple system processing. 
   - The index is updated with all available scripts, as well as read. Placing it in the media home directory is best. Use the same index file for all `PodcastHelper` scripts, based on root of media folder.
     - The goal is to make this index portable. In case media is on an external drive. This way drive can be plugged in, index read, and media found quickly.
   - Headers include `path` which is root directory of media, `media` which is filename of media, `minutes` which is duration, `sidecar` which is the filename of the sidecar. Finally include `date` which is recording date derived from the filename.
@@ -124,9 +125,11 @@ Make it easier to publish all relevant media and handling large files associated
 - All scripts have the same arguments, same modality for reading directories and each understand the format of the sidecar. Make the scripts work together like functions in a larger application.
 
 - Scripts are multithreaded, allow multiple files to be opened, read, and written because sidecar files are seperate from the media files which are read-only.
-- Use the `index.csv` as something that can be read into memory to make it faster to find files on disk. Use `pandas` dataframes, then work from memory the table, write it to disk at intervals. 
+- Use the media-cache as something that can be referenced to make it faster to find files on disk. Run a few operations, then write back to the cache file to avoid data loss. 
 - A lot of the YAML frontmatter can be stored in this dataframe or chunks as scripts are processing. Try to be memory efficient, while reducing the number of read writes on disk.
-- After `inventory.py` which produces an `index.csv`, the to `sidecar.py` which creates a sidecar markdown file.
+- The `discover.py` creates a media-cache, and `inventory.py` creates the episode-cache. From there all other tools can change, add, and flag rows to be deleted.
+  - When the discovery or inventory does a syncronization (i.e. both `--media-root` and `--content-root` is specified) then records for deletion are reconciled.
+  - Because each media device is assigned a media ID. A reconcile can happen during a syncronization adding to media metadata cached in the episode-cache.
 
 ## Stakeholders
 

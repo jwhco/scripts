@@ -24,7 +24,9 @@
     - In an environment with removable media, the content library may reference media that is on a different device or location. So if a script is looking for missing media, it won't find it because of the wrong `--media-root`.
     - Needs to address the fact that a USB drive on `/mnt/e/` today may be a different physical device tomorrow. There needs to be device label in the media cache that gets carried over to a filename label in episode cache.
 
-
+- The episode-cache retains all the media-cache references so media can be looked up without access to specific devices. 
+  - This gives the episode-cache a means to verify `filename` matches between media and episode sidecars.
+  - The audit tools can use only the episode-cache to determine where the `filename` exists even when that device isn't available.
 
 ## Functional
 
