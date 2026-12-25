@@ -38,3 +38,17 @@
 - `inventory.py --content-root ROOT --refresh` scans `.md` and `.markdown` files (excluding hidden paths, paths containing `Template`, and filenames containing `Template`) and adds or updates rows for `type: Podcast`, `Webinar`, and `Training` by default. `--yaml-type TYPE` selects a different YAML type, such as `Short`, and may be repeated. `Proposal` and `Transcript` rows are removed from the cache because they are not episode inventory types. `--limit N` caps the number of eligible sidecars indexed during that refresh.
 - Inventory reads each file only through the closing YAML front-matter delimiter and parses that section with `yaml.safe_load()`; it does not read Markdown bodies for cache comparisons. Invalid front matter is reported and skipped.
 - The database is stored at `ROOT/.podcasthelper/episode-cache.db`. `--content-root ROOT` without `--refresh` reports the existing cache and does not scan Markdown files.
+
+
+
+## Requirements
+
+### Matching Relationships Between Markdown Sidecars
+
+- The episode-cache is all about representing the belonging of media to an episode, then an epiosde to transcript, social, syndication, and proposal sidecars.
+  - There is linkage from `type: Podcast` yaml `filename` to `type: Media` yaml `filename` matching.
+  - Linkage from `type: Podcast` yaml `permalink` to `type: Syndication` yaml `canonical` matching. 
+  - Linkage from `type: Podcast` yaml `platform: YouTube` via the episode ID in the YouTube URL captured at `youtube: {EpisodeId}` in `type: Syndication` yaml `youtube` matching.
+    - Similar linkage betweeen `type: Podcast` yaml `platform: Spreaker` via the episode ID on Spreaker URL captured at `spreaker: {EpisodeId}` in the `type: Syndication` yaml `spreaker` matching.
+  - Linkage from `type: Syndication` yaml `permalink` to the `type: Post` yaml `permalink` show notes. A match tells you that the Podcast has show notes.
+- The matching of YAML front matter is linking parts of the same episode as it is published. All this linkage builds a table in the episode-cache to build a single row representing the episode.

@@ -49,6 +49,9 @@ Notes:
   
 ## Requirements
 
+- To find show notes for a podcast episode, look at the `type: Syndication` yaml `canonical` in the whole markdown `type: Post` and `platform: WordPress` then grab yaml `permalink` to update syndication sidebar.
+  - Show notes typically contain a subheader with any one of these terms like "Chapters", "Mentioned", and "Takeways".
+
 
 - Report on episodes in inventory via the episode-cache when only the `--content-root` is provided as a command line argument.
   - Run, `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/hittj/Github/obsidian/ --limit 100` to show the first 100 episode sidecars.
@@ -71,6 +74,13 @@ Notes:
   - When the `filename` is found in the body of the `--content-root` notes file, but not in the YAML front matter, then write to YAML front matter if it doesn't already exist.
   - When reading files, provide some kind of status on the screen so I can tell if the script is running. 
     - When files are modified, mention that using standard output, then errors, use standard error. Progress is seperate of errors.
+
+### To Find Unpublished Podcasts
+
+- Determine the word count omitting subheads in the markdown `type: Podcast` episode sidecars. 
+  - Short in order of smallest to largest. Those in the bottom quintile are likely to need updating.
+  - Use a `--limit 10` to have a picklist. Check `permalink` to see if description hasn't been copied over.
+- If the `type: Podcast` yaml is NOT `status: S4-Publish` or the `S4` or higher, then episode sidecar needs some work. Not likely published according to best practices.
 
 ### Clean Reporting Interface
 
