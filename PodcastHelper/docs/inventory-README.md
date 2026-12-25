@@ -79,6 +79,8 @@ Notes:
 
 ### Inventory of Published or Unpublished Media 
 
+- The podcast episode will always be in a `type: Podcast` or `type: Webinar` or `type: Training` markdown sidecar. However, media can be used in `type: Short` and not be an episodic podcast. Use the `--yaml-type` to specify.
+
 - Find and report on markdown sidecars that exist in the media root.
     - Report dates `created`, `published`, and `updated`.
     - Report `channel`, `catalog`, and `duration`. Then filename of sidecar.
