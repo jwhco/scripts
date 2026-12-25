@@ -1,4 +1,4 @@
-# Specifications for Podcast Helper Tools
+# Specifications for Podcast Helper -- BRD
 
 ## Functional
 
@@ -10,11 +10,15 @@
 
 ### Command Linke Arguments
 
--  `--refresh` is the explicit opt-in to reread relevant source files and update the applicable cache before reporting.
-
-- `--media-root`
-- `--content-root`
-- `-media-file`
+-  `--refresh` is the explicit opt-in to reread relevant source files and update the applicable cache before reporting. 
+   -  Under certain conditions the script will use sidecars to update missing and aged values in a cache.
+   -  Matching `--refresh --media-root /mnt/f/Media/` will refresh the media-cache.  And other operations the tool may perform.
+   -  Matching `--refresh --content-root /mnt/Users/User/GitHub/obsidian/` will refresh the episode-cache. And other operations the tool may perform.
+- `--media-root`, represents a media device with audio and video materials for episodic content. Where the media-cache and media sidecars live.
+- `--content-root`, represents the content library with episode sidecars of episodic content. Where transcripts, syndication, social media, and content around episodes lives.
+- `--filename`, the name of a specific file without extension. Typically used to determine if that media file and related sidecars exist.
+  - The prefix for a media file, as well as the media sidecar is the same filename. 
+  - Example: If `filename: PXL_20250705_233334157` then `PXL_20250705_233334157.mp4` is the media file, and `PXL_20250705_233334157.md` is the media sidecar.
 
 ### Procedural Approach
 

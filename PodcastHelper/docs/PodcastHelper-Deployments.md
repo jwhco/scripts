@@ -1,4 +1,9 @@
-# Deployment Plan
+# Deployment for Podcast Helper -- BRD
+
+## Overview
+
+- Software functionality deployment is done in GitHub. New features are captured in Issues, the specific project plan is located in [202601 Podcast Helper](https://github.com/orgs/jwhco/projects/3).
+- Local deployment includes high level instructions for using these tools to maintain a large back catalog of episodic content.
 
 ## Environment
 
@@ -33,32 +38,43 @@
 
 - Script can run as a single thread, or multiple processors to run through volume quickly. 
 
-### Find And Audit Media Directory
+### Process Media Device to Determine Eligible Episodes
 
 Purpose:
 
-- Determine which media is eligible to produce podcast.
-- Determine which media is already published and not.
+- Determine which media is eligible to produce podcast. This is done by length, then determine what is not published. Build a media sidecar if qualificaitons met.
+- Determine which media is already published and not using an inventory tool. This means scanning of episode sidears to know what media is already published.
+- Media sidecars with `channel`, `catalog`, or other descriptive details, and `filename` not represnented in an existing episode are more eligible.
 
 Steps:
 
-1. Run, `python3 PodcastHelper/discovery.py --media-root /mnt/e/Media/` to inventory. This builds the `index.csv` file and sidecars.
-   1. Determines what is eligible by searching the media root.
-   2. Doesn't know anything about the content library.
-2. Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --channel PHM` to report what is eligible.
-   1. Script also works sitting in the `--content-root` directory.
-   2. Reports podcast media eligible for publication.
-   3. Use the media sidecar in media root to track details,
-3. To find media, search the media `filename` from the media root,
-   1. Watch the video start to determine which `channel` to post,
-      1. Capture `channel` in YAML front matter,
-      2. Bullet point what is happening in the video.
-   2. Upload everything that is mentioned as `Unlisted` if YouTube.
-      1.  Unpublished if Spreaker.
-4.  Update sidecar so eligible videos can be found in the future.
-5. END
+1. Run, `python3 PodcastHelper/discovery.py --media-root /mnt/e/Media/` to inventory. This builds the media-cache and sidecars.
+   1. Determines what is eligible by searching the media root for audio and video longer than 10 minutes.
+   2. At this point it doesn't know anything about the content library. Focus is on the media device discovery.
+2. Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/` list all potiential episodes.
+   1. Applying the `--published false` command line argument will show all eligible media not yet represented in episode sidecars or todo tasks in the content library.
+   2. Reports podcast media eligible for publication according to conditions established by the command line. Reporting the name of the media or episode sidecar.
+   3. It will be the media sidecar for unpublished, and episode sidecar for published episodes.
+3. Select episode from names provided.
+4. END
 
-This queues up unpublished materials to be processed.
+### Find Status of an Episode or Media By Filename
+
+
+Steps: (Pick one)
+
+1. Run, `python3 PodcastHelper/discovery.py --media-root /mnt/f/Media/ --filename PXL_20250705_233334157` to determine if this media file is on the device. Report.
+2. Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/ --filename PXL_20250705_233334157` to determine if this media file is associated with an episode. Report.
+3. Run, `python3 PodcastHelper/audit.py --media-root /mnt/e/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/ --filename PXL_20250705_233334157` to determine on which media device, if associated with an episode, and other checks to determine the current state. Report.
+
+
+Notes:
+
+- Once you find the media sidecar or episode sidecar additional edits can be made. Either the discovery, inventory, or audit tool can help find the right sidecar.
+- When in the discovery stage, open the media sidecar, then watch the video or listen to audio to take notes about the episode.
+  - Bullet point the key ideas and concepts from the video in the media sidecar. Note the scene, actions, and mentions.
+  - Classify the video by `channel` and `catalog` via the YAML front matter. Mapping here may take research outside the media.
+
 
 ### From Podcast Episode to Syndication Sidecar
 
@@ -81,12 +97,6 @@ If ran in the Obsidian vault (or content library) the markdown syndication sidec
 4. Run `export.py` to push to external media,
 5. Provide a report to user,
 6. END
-
-## Rollback
-
-- Backing out of any changes is done in GitHub.
-- Each command needs a reset or check option.
-- Sidcars need structure to be modified.
 
 ## Configuration
 

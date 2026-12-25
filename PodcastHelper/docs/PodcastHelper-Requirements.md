@@ -13,7 +13,7 @@ status: S2-Review
 ---
 
 
-# Business Requirements Document (BRD) for YouTube Podcast Helper
+#  Requirements for Podcast Helper -- BRD
 
 ## Summary
 
