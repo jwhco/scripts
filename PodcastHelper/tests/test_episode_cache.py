@@ -65,6 +65,7 @@ class EpisodeCacheTests(unittest.TestCase):
                 "---\n"
                 "type: Podcast\n"
                 "filename: source-video\n"
+                "published: 2026-01-02\n"
                 "permalink: https://example.com/episode\n"
                 "channel: Example\n"
                 "catalog: C1\n"
@@ -82,6 +83,7 @@ class EpisodeCacheTests(unittest.TestCase):
                 row = MODULE.episode_cache.get_episode(connection, "episode.md")
                 self.assertEqual(row["filename"], "source-video")
                 self.assertEqual(row["type"], "Podcast")
+                self.assertEqual(row["published"], "2026-01-02")
                 self.assertEqual(row["tags"], "|audio|published|")
                 original_created = row["cache_created"]
                 self.assertEqual(

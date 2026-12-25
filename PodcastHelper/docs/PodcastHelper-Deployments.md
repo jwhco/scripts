@@ -49,14 +49,10 @@ Steps:
 1. Run, `python3 PodcastHelper/discover.py --media-root /mnt/e/Media/` to inventory. This builds the media-cache and sidecars.
     1. Determines what is eligible by searching the media root for audio and video longer than 10 minutes.
     2. At this point it doesn't know anything about the content library. Focus is on the media device discovery.
-2. Run, `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/` list all potiential episodes.
-    1. Applying `--published false` with both roots supplied compares media-cache filenames against `filename`, `media_path`, and `media_label` fields in the episode cache. 
-       1.  Build or refresh that cache first with `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/User/GitHub/obsidian/ --yaml-type Podcast --refresh`. 
-   1.  Media with no matching episode-sidecar reference is listed.
-    2. Reports podcast media eligible for publication according to conditions established by the command line. Reporting the name of the media or episode sidecar.
-    3. It will be the media sidecar for unpublished, and episode sidecar for published episodes.
-3. Select episode from names provided.
-4. END
+2. Build or refresh the episode cache with `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/User/GitHub/obsidian/ --refresh`.
+3. Run inventory with both roots to choose a picklist, for example `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/ --published false`.
+4. Select episode from names provided.
+5. END
 
 ### Find Status of an Episode or Media By Filename
 

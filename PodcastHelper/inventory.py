@@ -12,7 +12,7 @@ import argparse
 import json
 import os
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import sys
 from typing import Optional
@@ -50,6 +50,20 @@ def _metadata_text(metadata: dict, key: str) -> Optional[str]:
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
     return str(value).strip()
+
+
+def _has_published_date(value: object) -> bool:
+    """Return whether a YAML/cache published value contains an ISO date."""
+    if isinstance(value, date):
+        return True
+    if not isinstance(value, str):
+        return False
+    text = value.strip()
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError:
+        return False
+    return parsed.isoformat() == text
 
 
 def _selected_yaml_types(yaml_types: Optional[list[str]]) -> set[str]:
@@ -264,7 +278,7 @@ def list_inventory(
     media_root = media_root.resolve()
     results = []
 
-    published_filenames: set[str] = set()
+    published_dates: dict[str, str] = {}
     if published is not None:
         if content_root is None:
             print(
@@ -304,15 +318,26 @@ def list_inventory(
             return 1
         try:
             for row in content_connection.execute(
-                "SELECT filename, media_path, media_label FROM episodes"
+                """
+                SELECT filename, media_path, media_label, published
+                FROM episodes
+                """
             ):
-                for value in row:
+                if not _has_published_date(row["published"]):
+                    continue
+                for value in (
+                    row["filename"],
+                    row["media_path"],
+                    row["media_label"],
+                ):
                     if value:
                         filename = Path(
                             str(value).strip().replace("\\", "/")
                         ).stem.casefold()
                         if filename:
-                            published_filenames.add(filename)
+                            published_dates.setdefault(
+                                filename, str(row["published"]).strip()
+                            )
         except sqlite3.Error as error:
             print(
                 f"Error: Unable to query episode cache at "
@@ -351,12 +376,6 @@ def list_inventory(
         query += " ORDER BY path"
 
         for row in connection.execute(query, parameters):
-            is_published = (
-                str(row["filename"]).casefold() in published_filenames
-            )
-            if published is not None and is_published != published:
-                continue
-
             sidecar_reference = (
                 Path(row["sidecar_path"]) if row["sidecar_path"] else None
             )
@@ -417,11 +436,16 @@ def list_inventory(
                     continue
 
             catalog_value = metadata.get("catalog", "N/A")
-            published_value = metadata.get("published", "No")
+            published_value = metadata.get("published")
             if catalog_value is None:
                 catalog_value = ""
-            if published_value is None:
-                published_value = ""
+            if not _has_published_date(published_value):
+                published_value = published_dates.get(
+                    str(row["filename"]).casefold(), ""
+                )
+            is_published = _has_published_date(published_value)
+            if published is not None and is_published != published:
+                continue
             if catalog and str(catalog_value) != catalog:
                 continue
 

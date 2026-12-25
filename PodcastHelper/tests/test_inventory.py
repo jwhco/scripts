@@ -106,9 +106,10 @@ class InventoryTests(unittest.TestCase):
                     connection.executemany(
                         """
                         INSERT INTO episodes (
-                            path, filename, media_path, source_mtime_ns,
-                            source_size, cache_created, cache_modified
-                        ) VALUES (?, ?, ?, 0, 0, 'now', 'now')
+                            path, filename, media_path, published,
+                            source_mtime_ns, source_size, cache_created,
+                            cache_modified
+                        ) VALUES (?, ?, ?, '2026-01-02', 0, 0, 'now', 'now')
                         """,
                         [
                             ("published-episode.md", "PUBLISHED.mov", None),
@@ -170,6 +171,87 @@ class InventoryTests(unittest.TestCase):
             }
             self.assertEqual(
                 listed_sidecars, {"published.md", "sidecar-linked.md"}
+            )
+
+    def test_published_filter_uses_date_from_media_or_episode_cache(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            media_root = root / "media"
+            content_root = root / "content"
+            media_root.mkdir()
+            content_root.mkdir()
+            build_cache(
+                media_root,
+                [
+                    ("media-yes.mp4", 1200, "media-yes.md"),
+                    ("media-no.mp4", 1200, "media-no.md"),
+                    ("episode-yes.mp4", 1200, "episode-yes.md"),
+                    ("episode-no.mp4", 1200, "episode-no.md"),
+                ],
+            )
+            (media_root / "media-yes.md").write_text(
+                "---\npublished: 2026-01-02\n---\n", encoding="utf-8"
+            )
+            (media_root / "media-no.md").write_text(
+                "---\npublished: null\n---\n", encoding="utf-8"
+            )
+            connection = MODULE.episode_cache.connect(content_root)
+            try:
+                with connection:
+                    connection.executemany(
+                        """
+                        INSERT INTO episodes (
+                            path, filename, published, source_mtime_ns,
+                            source_size, cache_created, cache_modified
+                        ) VALUES (?, ?, ?, 0, 0, 'now', 'now')
+                        """,
+                        [
+                            ("episode-yes.md", "episode-yes.mp4", "2026-01-02"),
+                            ("episode-no.md", "episode-no.mp4", "Yes"),
+                        ],
+                    )
+            finally:
+                connection.close()
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                MODULE.list_inventory(
+                    media_root,
+                    content_root=content_root,
+                    published=True,
+                )
+            published_rows = {
+                line.split("\t", 1)[0]
+                for line in output.getvalue().splitlines()[1:]
+            }
+            self.assertEqual(
+                published_rows, {"media-yes.md", "episode-yes.md"}
+            )
+            published_dates = {
+                line.split("\t", 1)[0]: line.split("\t")[-1]
+                for line in output.getvalue().splitlines()[1:]
+            }
+            self.assertEqual(
+                published_dates,
+                {
+                    "media-yes.md": "2026-01-02",
+                    "episode-yes.md": "2026-01-02",
+                },
+            )
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                MODULE.list_inventory(
+                    media_root,
+                    content_root=content_root,
+                    published=False,
+                )
+            unpublished_rows = {
+                line.split("\t", 1)[0]
+                for line in output.getvalue().splitlines()[1:]
+            }
+            self.assertEqual(
+                unpublished_rows, {"media-no.md", "episode-no.md"}
             )
 
     def test_publish_alias_is_not_supported(self):
@@ -281,7 +363,7 @@ class InventoryTests(unittest.TestCase):
             with redirect_stdout(output):
                 MODULE.list_inventory(root)
             self.assertIn(
-                "plain.md\t0:20:00\t\tN/A\tNo", output.getvalue()
+                "plain.md\t0:20:00\t\tN/A\t", output.getvalue()
             )
             self.assertNotIn(str(root), output.getvalue())
 

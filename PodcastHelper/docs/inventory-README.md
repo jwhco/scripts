@@ -8,7 +8,10 @@
 
 ## Specification
 
-- Currently, inventory uses the media-cache for media paths and durations but still reads sidecars for `channel`, `catalog`, and `published`; full cache-first reporting requires those values in the cache.
+- `--published true` selects media with a `published` date in the media sidecar or in a matching episode-cache record. `--published false` selects media with no published date in either source. The published value comes from YAML front matter; a valid `YYYY-MM-DD` date means published, while null or an empty value means unpublished.
+- Episode-cache publication dates are associated to media by matching its filename against the episode record's `filename`, `media_path`, or `media_label` value. Refresh the episode cache after changing content sidecar front matter.
+- A `published` date copied into the episode cache is sourced from that episode sidecar's YAML front matter; `Yes`/`No` strings are not publication dates.
+- The `Published` output column contains the date, or is blank when neither source has a date.
 
 ### Optimize To Minimize Scanning Filesystem
 
@@ -25,6 +28,7 @@
 - `--refresh` reads relevant source files and updates the applicable cache before reporting, even when cache entries are available.
 - `--channel`
 - `--catalog`
+- `--published true|false` filters by the presence of a published date in media-sidecar YAML or a matching episode-cache record. Requires both `--media-root` and `--content-root`.
 - `--yaml-type TYPE` filters content-root episode sidecars by front-matter `type`. It may be repeated. Without it, inventory uses `Podcast`, `Webinar`, and `Training`; `Proposal` and `Transcript` are excluded.
 - Inventory reads Markdown line-by-line only through the closing YAML front-matter delimiter and parses that section with `yaml.safe_load()`. It does not read the Markdown body for inventory comparisons. Malformed front matter is reported and skipped rather than treated as empty metadata.
 - Content-root discovery processes only `.md` and `.markdown` files. It skips hidden directories, directories whose names contain `Template` (including `Templates`), and Markdown filenames containing `Template`.
@@ -89,28 +93,19 @@ Notes:
 - Report details come out of the media cache in the `--media-root` directory, or the episode cache from `--content-root` if available on the command line.
   - If both `--media-root` and `--content-root` are mentioned, then extract from both media and episode cache.
 
-### Inventory of Published or Unpublished Media 
+### Inventory of Published or Unpublished Media
 
 - The podcast episode will always be in a `type: Podcast`, `type: Webinar`, or `type: Training` markdown sidecar. Other content types, such as `Short`, are not included unless selected with `--yaml-type`. `Proposal` and `Transcript` are not episode inventory types.
-
-- Find and report on markdown sidecars that exist in the media root.
-    - Report dates `created`, `published`, and `updated`.
-    - Report `channel`, `catalog`, and `duration`. Then filename of sidecar.
-
-- To find media that has not been published, compare indexed media filenames with Markdown content:
+- `published` in YAML front matter is a date (`YYYY-MM-DD`); null or an empty value means no published date.
+- `--published true` includes a media item when its media-sidecar YAML or a matching episode-cache record contains a published date.
+- `--published false` includes a media item when neither source contains a published date.
+- Episode-cache records match media through their `filename`, `media_path`, or `media_label` fields. Refresh the episode cache after changing episode-sidecar metadata.
 
 ```sh
 python3 PodcastHelper/inventory.py --published false --content-root /path/to/obsidian --media-root /path/to/media
 ```
 
-- Media whose filename is absent from Markdown is treated as unpublished. A filename on an unchecked     Markdown task (`- [ ]`) is also treated as unpublished. Omit `--published` to retain the default     inventory output.
-  - If the `filename` is on a task that is complete, and the episode sidecar mentioning the `filename` in the YAML front matter is `status: S4-Published` or higher, then media file is published.
-
-- When looking for `filename` in episode sidecars, then exact match file names anywhere in the markdown or YAML front matter count.
-
-- Command line arguement `--published true` shows what media that already exists in the content library. While the `--published false` lists media that has not yet been published.
-  - Use this command to determine what work needs to be done. What media exists in the media root that hasn't been referenced in content library.
-  - A modifier can be `--task-only` to show incomplete taxes `- [ ]` that mention filenames, so that work can be addressed when media is available.
+- Omit `--published` to retain the default inventory output.
 
 ### Determine Sort Order On Command Line
 
