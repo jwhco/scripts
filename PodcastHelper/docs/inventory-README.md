@@ -22,10 +22,10 @@
 
 - `--media-only` reports a list of filenames with relative path to the `--media-root` location. Nothing else.
 - `--sidecar-only` reports a list of filenames with relative path to `--media-root` location. Nothing else.
-- `--refresh` reads relevant source files and updates the applicable cache before reporting, even when cache entries are available. 
-  - This option is specified but is not yet implemented by `inventory.py`.
+- `--refresh` reads relevant source files and updates the applicable cache before reporting, even when cache entries are available.
 - `--channel`
 - `--catalog`
+- `--yaml-type TYPE` filters content-root episode sidecars by front-matter `type`. It may be repeated. Without it, inventory uses `Podcast`, `Webinar`, and `Training`; `Proposal` and `Transcript` are excluded.
 
 
 
@@ -52,6 +52,7 @@ Notes:
   - Run, `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/hittj/Github/obsidian/ --limit 100` to show the first 100 episode sidecars.
   - If there is nothing in the cache, then nothing returns. 
   - Run, `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/hittj/Github/obsidian/ --limit 100 --refresh` to build.
+    - To refresh only Podcast records, run `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/hittj/Github/obsidian/ --limit 10 --refresh --yaml-type Podcast`.
 
 - All media sidecars are Markdown with YAML front matter. Do everything possible to write compliant markdown and YAML front matter.
 
@@ -79,7 +80,7 @@ Notes:
 
 ### Inventory of Published or Unpublished Media 
 
-- The podcast episode will always be in a `type: Podcast` or `type: Webinar` or `type: Training` markdown sidecar. However, media can be used in `type: Short` and not be an episodic podcast. Use the `--yaml-type` to specify.
+- The podcast episode will always be in a `type: Podcast`, `type: Webinar`, or `type: Training` markdown sidecar. Other content types, such as `Short`, are not included unless selected with `--yaml-type`. `Proposal` and `Transcript` are not episode inventory types.
 
 - Find and report on markdown sidecars that exist in the media root.
     - Report dates `created`, `published`, and `updated`.

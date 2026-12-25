@@ -9,9 +9,11 @@ This script reads media records from the SQLite cache and sidecar metadata.
 """
 
 import argparse
+import json
+import os
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from datetime import timedelta
 import sys
 from typing import Optional
 
@@ -20,7 +22,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scriptlib.markdown import parse_yaml_front_matter
-from scriptlib import media_cache
+from scriptlib import episode_cache, media_cache
+
+
+BATCH_SIZE = 500
+DEFAULT_EPISODE_SIDECAR_TYPES = {
+    "podcast",
+    "webinar",
+    "training",
+}
+EXCLUDED_EPISODE_SIDECAR_TYPES = {"proposal", "transcript"}
 
 
 def parse_sidecar(sidecar_path: Path):
@@ -29,6 +40,233 @@ def parse_sidecar(sidecar_path: Path):
         sidecar_path.read_text(encoding='utf-8')
     )
     return metadata
+
+
+def _metadata_text(metadata: dict, key: str) -> Optional[str]:
+    value = metadata.get(key)
+    if value is None:
+        return None
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    return str(value).strip()
+
+
+def _selected_yaml_types(yaml_types: Optional[list[str]]) -> set[str]:
+    selected_types = {
+        value.strip().casefold()
+        for value in (yaml_types or DEFAULT_EPISODE_SIDECAR_TYPES)
+        if value.strip()
+    }
+    if not selected_types:
+        raise ValueError("--yaml-type must not be empty")
+    excluded_types = selected_types & EXCLUDED_EPISODE_SIDECAR_TYPES
+    if excluded_types:
+        raise ValueError(
+            "--yaml-type does not support: " + ", ".join(sorted(excluded_types))
+        )
+    return selected_types
+
+
+def refresh_episode_cache(
+    content_root: Path,
+    limit: Optional[int] = None,
+    yaml_types: Optional[list[str]] = None,
+) -> int:
+    """Read Markdown files under the content root and update their cache rows."""
+    content_root = content_root.expanduser().resolve()
+    if not content_root.is_dir():
+        print(f"Content root is not a directory: {content_root}", file=sys.stderr)
+        return 2
+    if limit is not None and limit < 1:
+        print("--limit must be greater than zero", file=sys.stderr)
+        return 2
+    try:
+        selected_types = _selected_yaml_types(yaml_types)
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+
+    try:
+        connection = episode_cache.connect(content_root)
+    except (OSError, sqlite3.Error) as error:
+        print(f"Unable to open episode cache: {error}", file=sys.stderr)
+        return 1
+
+    indexed = 0
+    failures = 0
+    pending: list[dict] = []
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    try:
+        episode_cache.remove_episodes_by_type(
+            connection, EXCLUDED_EPISODE_SIDECAR_TYPES
+        )
+
+        def raise_walk_error(error: OSError) -> None:
+            raise error
+
+        for directory, dirnames, filenames in os.walk(
+            content_root, onerror=raise_walk_error
+        ):
+            dirnames[:] = sorted(
+                name for name in dirnames if not name.startswith(".")
+            )
+            for name in sorted(filenames):
+                if name.startswith(".") or not name.lower().endswith(".md"):
+                    continue
+                if limit is not None and indexed >= limit:
+                    break
+
+                path = Path(directory) / name
+                try:
+                    stat_result = path.stat()
+                    metadata = parse_sidecar(path)
+                    sidecar_type = _metadata_text(metadata, "type")
+                    relative_path = path.relative_to(content_root).as_posix()
+                    existing = episode_cache.get_episode(connection, relative_path)
+                    if (
+                        sidecar_type is None
+                        or sidecar_type.casefold() not in selected_types
+                    ):
+                        if (
+                            existing
+                            and (existing["type"] or "").casefold()
+                            in selected_types
+                        ):
+                            episode_cache.remove_episode(connection, relative_path)
+                        continue
+                    tags_value = metadata.get("tags", [])
+                    if not isinstance(tags_value, list):
+                        tags_value = [tags_value]
+                    tags = "|" + "|".join(
+                        str(tag).strip().lower()
+                        for tag in tags_value
+                        if str(tag).strip()
+                    ) + "|"
+                    existing = episode_cache.get_episode(
+                        connection, relative_path
+                    )
+                    pending.append({
+                        "path": relative_path,
+                        "filename": _metadata_text(metadata, "filename"),
+                        "type": _metadata_text(metadata, "type"),
+                        "permalink": _metadata_text(metadata, "permalink"),
+                        "canonical": _metadata_text(metadata, "canonical"),
+                        "channel": _metadata_text(metadata, "channel"),
+                        "catalog": _metadata_text(metadata, "catalog"),
+                        "published": _metadata_text(metadata, "published"),
+                        "status": _metadata_text(metadata, "status"),
+                        "media_label": _metadata_text(metadata, "media_label"),
+                        "media_path": _metadata_text(metadata, "media_path"),
+                        "source_mtime_ns": stat_result.st_mtime_ns,
+                        "source_size": stat_result.st_size,
+                        "cache_created": (
+                            existing["cache_created"] if existing else now
+                        ),
+                        "cache_modified": now,
+                        "cache_state": "indexed",
+                        "tags": tags,
+                        "extra_meta": json.dumps(
+                            metadata,
+                            ensure_ascii=False,
+                            sort_keys=True,
+                            default=str,
+                        ),
+                    })
+                    indexed += 1
+                    if len(pending) >= BATCH_SIZE:
+                        episode_cache.upsert_episodes(connection, pending)
+                        pending.clear()
+                except (OSError, UnicodeDecodeError) as error:
+                    failures += 1
+                    print(
+                        f"Unable to read sidecar {path}: {error}",
+                        file=sys.stderr,
+                    )
+
+            if limit is not None and indexed >= limit:
+                break
+
+        episode_cache.upsert_episodes(connection, pending)
+    except (OSError, sqlite3.Error) as error:
+        print(
+            f"Unable to scan or update episode cache for {content_root}: {error}",
+            file=sys.stderr,
+        )
+        return 1
+    finally:
+        connection.close()
+
+    print(f"Indexed {indexed} episode sidecars into the episode cache.")
+    return 1 if failures else 0
+
+
+def list_episode_inventory(
+    content_root: Path,
+    limit: Optional[int] = None,
+    refresh: bool = False,
+    yaml_types: Optional[list[str]] = None,
+) -> int:
+    """List cached content sidecars, optionally refreshing them from disk."""
+    content_root = content_root.expanduser().resolve()
+    try:
+        selected_types = _selected_yaml_types(yaml_types)
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    if refresh:
+        result = refresh_episode_cache(
+            content_root, limit, sorted(selected_types)
+        )
+        if result:
+            return result
+    elif not content_root.is_dir():
+        print(f"Content root is not a directory: {content_root}", file=sys.stderr)
+        return 2
+
+    cache_path = (
+        content_root
+        / episode_cache.CACHE_DIRECTORY
+        / episode_cache.CACHE_FILENAME
+    )
+    print("Episode Sidecar\tType\tFilename\tPermalink")
+    if not cache_path.is_file():
+        return 0
+
+    try:
+        connection = episode_cache.connect_readonly(cache_path)
+    except sqlite3.Error as error:
+        print(
+            f"Error: Unable to read episode cache at {cache_path}: {error}",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        placeholders = ", ".join("?" for _ in selected_types)
+        query = f"""
+            SELECT path, type, filename, permalink
+            FROM episodes
+            WHERE lower(type) IN ({placeholders})
+            ORDER BY path
+        """
+        parameters: tuple[object, ...] = tuple(sorted(selected_types))
+        if limit is not None:
+            query += " LIMIT ?"
+            parameters += (limit,)
+        for row in connection.execute(query, parameters):
+            print(
+                f"{content_root / row['path']}\t{row['type'] or ''}\t"
+                f"{row['filename'] or ''}\t{row['permalink'] or ''}"
+            )
+    except sqlite3.Error as error:
+        print(
+            f"Error: Unable to query episode cache at {cache_path}: {error}",
+            file=sys.stderr,
+        )
+        return 1
+    finally:
+        connection.close()
+    return 0
+
 
 def list_inventory(
     media_root: Path,
@@ -133,9 +371,44 @@ def main():
     parser.add_argument('--catalog', type=str, help="Filter by catalog code.")
     parser.add_argument('--channel', type=str, help="Filter by media sidecar channel.")
     parser.add_argument('--min-duration', type=int, default=600, help="Minimum duration in seconds (default: 10 minutes).")
-    parser.add_argument('--media-root', type=Path, required=True, help="Root directory for media files.")
+    parser.add_argument('--media-root', type=Path, help="Root directory for media files.")
+    parser.add_argument(
+        '--content-root', type=Path, help="Root directory for episode content."
+    )
+    parser.add_argument(
+        '--limit', type=int, help="Limit the number of records processed or displayed."
+    )
+    parser.add_argument(
+        '--refresh', action='store_true',
+        help="Refresh cache records from source sidecars."
+    )
+    parser.add_argument(
+        '--yaml-type', action='append', metavar='TYPE',
+        help=(
+            "Filter episode sidecars by YAML type; repeat for multiple types. "
+            "Defaults to Podcast, Webinar, and Training."
+        ),
+    )
 
     args = parser.parse_args()
+
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be greater than zero")
+    if args.content_root is None and args.media_root is None:
+        parser.error("one of --media-root or --content-root is required")
+    if args.content_root is not None and args.media_root is None:
+        return list_episode_inventory(
+            args.content_root,
+            limit=args.limit,
+            refresh=args.refresh,
+            yaml_types=args.yaml_type,
+        )
+    if args.content_root is not None and args.refresh:
+        result = refresh_episode_cache(
+            args.content_root, args.limit, args.yaml_type
+        )
+        if result:
+            return result
 
     list_inventory(
         media_root=args.media_root,
@@ -145,4 +418,4 @@ def main():
     )
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

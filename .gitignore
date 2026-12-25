@@ -23,6 +23,8 @@ __init__.py
 ## Outputs
 *.csv
 *.db
+.podcasthelper/
+.tidyobsidian/
 
 ## Temporary
 .swp
