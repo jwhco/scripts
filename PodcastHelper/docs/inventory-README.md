@@ -47,6 +47,12 @@ Notes:
   
 ## Requirements
 
+
+- Report on episodes in inventory via the episode-cache when only the `--content-root` is provided as a command line argument.
+  - Run, `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/hittj/Github/obsidian/ --limit 100` to show the first 100 episode sidecars.
+  - If there is nothing in the cache, then nothing returns. 
+  - Run, `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/hittj/Github/obsidian/ --limit 100 --refresh` to build.
+
 - All media sidecars are Markdown with YAML front matter. Do everything possible to write compliant markdown and YAML front matter.
 
 - Command line argument `--media-only` to print only the filename to standard output. Or `--sidecar-only` to print a list of sidecar files. 

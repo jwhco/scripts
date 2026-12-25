@@ -1,6 +1,5 @@
 # Episode Cache -- Maintain content library sidecars
 
-
 ## Purpose
 
 - To reduce file reads for finding episode and sydication sidecars, as well as transcript related content. Include channel, catalog, and date information as it is available.
