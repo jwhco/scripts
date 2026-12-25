@@ -11,6 +11,44 @@ FRONT_MATTER_PATTERN = re.compile(
     r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)",
     re.DOTALL,
 )
+FRONT_MATTER_DELIMITER_PATTERN = re.compile(r"---[ \t]*(?:\r?\n|\Z)")
+
+
+class FrontMatterError(ValueError):
+    """YAML front matter is malformed or is not a mapping."""
+
+
+def read_yaml_front_matter(path: Path) -> Dict[str, object]:
+    """Read and safely parse only a file's YAML front matter."""
+    with path.open(encoding="utf-8") as source:
+        opening = source.readline()
+        if not FRONT_MATTER_DELIMITER_PATTERN.fullmatch(opening):
+            return {}
+
+        yaml_lines = []
+        for line in source:
+            if FRONT_MATTER_DELIMITER_PATTERN.fullmatch(line):
+                break
+            yaml_lines.append(line)
+        else:
+            raise FrontMatterError(
+                f"Unterminated YAML front matter in {path}"
+            )
+
+    try:
+        metadata = yaml.safe_load("".join(yaml_lines))
+    except yaml.YAMLError as error:
+        raise FrontMatterError(
+            f"Invalid YAML front matter in {path}: {error}"
+        ) from error
+
+    if metadata is None:
+        return {}
+    if not isinstance(metadata, dict):
+        raise FrontMatterError(
+            f"YAML front matter in {path} must be a mapping"
+        )
+    return metadata
 
 
 def parse_yaml_front_matter(text: str) -> Tuple[Dict[str, object], str]:

@@ -104,6 +104,7 @@
 ## Tool Interaction With Cache
 
 - When a command supports `--refresh`, read relevant media and sidecar files even if matching cache entries exist, update the media-cache, then return results from the refreshed cache.
+- Inventory reads only each media sidecar's YAML front matter for metadata comparisons; the Markdown body is not needed for this operation.
 - Any tool that uses `--update-cache` will execute specific task relevant to the tool, then only update those elements in cache.
   - Every tool will have its own rules about what consitutes as good cache entry related to that tool.
   - These functions are used by the `PodcastHelper/media-cache.py --check-logic` which is the only function looking at data.

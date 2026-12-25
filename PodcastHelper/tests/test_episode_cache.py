@@ -16,6 +16,47 @@ SPEC.loader.exec_module(MODULE)
 
 
 class EpisodeCacheTests(unittest.TestCase):
+    def test_sidecar_reader_safe_loads_front_matter_without_reading_body(self):
+        class FrontMatterOnlyReader:
+            def __init__(self):
+                self.lines = [
+                    "---\n",
+                    "type: Podcast\n",
+                    "metadata:\n",
+                    "  score: 3\n",
+                    "---\n",
+                ]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return None
+
+            def __iter__(self):
+                while self.lines:
+                    yield self.lines.pop(0)
+                raise AssertionError("reader consumed Markdown body")
+
+            def readline(self):
+                if not self.lines:
+                    raise AssertionError("reader consumed Markdown body")
+                return self.lines.pop(0)
+
+        reader = FrontMatterOnlyReader()
+        with patch.object(Path, "open", return_value=reader):
+            metadata = MODULE.parse_sidecar(Path("episode.md"))
+        self.assertEqual(metadata, {"type": "Podcast", "metadata": {"score": 3}})
+
+    def test_malformed_sidecar_front_matter_is_reported(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            sidecar = Path(temp_dir) / "episode.md"
+            sidecar.write_text(
+                "---\ntype: [Podcast\n---\nbody\n", encoding="utf-8"
+            )
+            with self.assertRaises(MODULE.FrontMatterError):
+                MODULE.parse_sidecar(sidecar)
+
     def test_refresh_adds_and_changes_rows_and_remove_deletes(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             content_root = Path(temp_dir)

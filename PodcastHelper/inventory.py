@@ -21,7 +21,10 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scriptlib.markdown import parse_yaml_front_matter
+from scriptlib.markdown import (
+    FrontMatterError,
+    read_yaml_front_matter,
+)
 from scriptlib import episode_cache, media_cache
 
 
@@ -35,11 +38,8 @@ EXCLUDED_EPISODE_SIDECAR_TYPES = {"proposal", "transcript"}
 
 
 def parse_sidecar(sidecar_path: Path):
-    """Parse YAML front matter from a media sidecar."""
-    metadata, _ = parse_yaml_front_matter(
-        sidecar_path.read_text(encoding='utf-8')
-    )
-    return metadata
+    """Read YAML front matter without reading the Markdown body."""
+    return read_yaml_front_matter(sidecar_path)
 
 
 def _metadata_text(metadata: dict, key: str) -> Optional[str]:
@@ -176,7 +176,7 @@ def refresh_episode_cache(
                     if len(pending) >= BATCH_SIZE:
                         episode_cache.upsert_episodes(connection, pending)
                         pending.clear()
-                except (OSError, UnicodeDecodeError) as error:
+                except (OSError, UnicodeDecodeError, FrontMatterError) as error:
                     failures += 1
                     print(
                         f"Unable to read sidecar {path}: {error}",
@@ -334,7 +334,15 @@ def list_inventory(
                 if sidecar_path is None or not sidecar_path.is_file():
                     print(f"File Not Found, {sidecar_display_path}")
                     continue
-                metadata = parse_sidecar(sidecar_path)
+                try:
+                    metadata = parse_sidecar(sidecar_path)
+                except (OSError, UnicodeDecodeError, FrontMatterError) as error:
+                    print(
+                        f"Unable to read sidecar "
+                        f"{sidecar_display_path}: {error}",
+                        file=sys.stderr,
+                    )
+                    continue
                 if metadata.get('channel') != channel:
                     continue
 
@@ -349,11 +357,13 @@ def list_inventory(
             ):
                 try:
                     metadata = parse_sidecar(sidecar_path)
-                except (OSError, UnicodeDecodeError) as error:
+                except (OSError, UnicodeDecodeError, FrontMatterError) as error:
                     print(
                         f"Unable to read sidecar "
-                        f"{sidecar_display_path}: {error}"
+                        f"{sidecar_display_path}: {error}",
+                        file=sys.stderr,
                     )
+                    continue
 
             catalog_value = metadata.get("catalog", "N/A")
             published_value = metadata.get("published", "No")
