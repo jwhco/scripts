@@ -72,9 +72,8 @@ Notes:
 
 ### Clean Reporting Interface
 
-- The media filename and sidecar both have the same name. Only the media sidecar can be edited under VsCode. when reporting, display in the first column the full path to the media sidecar.
-  - While only the relative path is stored in the media-cache, display the full path filename (prepending media-root) to make clickable under Vs Code terminal.
-- The first column of reporting to standard output is the full path to the media sidecar followed by the duration of the media. The third column is a unique identifier for this device, it not available then leave blank.
+- The media filename and sidecar both have the same name. Only the media sidecar can be edited under VsCode. When reporting, display the sidecar path relative to the selected root.
+- The first column of reporting to standard output is the root-relative media-sidecar path followed by the duration of the media. The root path is not repeated in output or stored in either cache. The third column is a unique identifier for this device, if not available then leave it blank.
 - Report details come out of the media cache in the `--media-root` directory, or the episode cache from `--content-root` if available on the command line.
   - If both `--media-root` and `--content-root` are mentioned, then extract from both media and episode cache.
 

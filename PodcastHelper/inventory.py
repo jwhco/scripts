@@ -254,7 +254,7 @@ def list_episode_inventory(
             parameters += (limit,)
         for row in connection.execute(query, parameters):
             print(
-                f"{content_root / row['path']}\t{row['type'] or ''}\t"
+                f"{row['path']}\t{row['type'] or ''}\t"
                 f"{row['filename'] or ''}\t{row['permalink'] or ''}"
             )
     except sqlite3.Error as error:
@@ -306,18 +306,33 @@ def list_inventory(
         query += " ORDER BY path"
 
         for row in connection.execute(query, parameters):
-            sidecar_path = (
+            sidecar_reference = (
                 Path(row["sidecar_path"]) if row["sidecar_path"] else None
             )
-            if sidecar_path is not None and not sidecar_path.is_absolute():
-                sidecar_path = media_root / sidecar_path
+            sidecar_display_path = ""
+            sidecar_path = sidecar_reference
             if sidecar_path is not None:
+                if sidecar_path.is_absolute():
+                    try:
+                        sidecar_display_path = Path(
+                            os.path.relpath(sidecar_path, media_root)
+                        ).as_posix()
+                    except ValueError:
+                        print(
+                            "Unable to express cached sidecar relative to "
+                            "--media-root.",
+                            file=sys.stderr,
+                        )
+                        continue
+                else:
+                    sidecar_display_path = sidecar_path.as_posix()
+                    sidecar_path = media_root / sidecar_path
                 sidecar_path = sidecar_path.resolve()
             metadata = {}
 
             if channel:
                 if sidecar_path is None or not sidecar_path.is_file():
-                    print(f"File Not Found, {sidecar_path or ''}")
+                    print(f"File Not Found, {sidecar_display_path}")
                     continue
                 metadata = parse_sidecar(sidecar_path)
                 if metadata.get('channel') != channel:
@@ -335,7 +350,10 @@ def list_inventory(
                 try:
                     metadata = parse_sidecar(sidecar_path)
                 except (OSError, UnicodeDecodeError) as error:
-                    print(f"Unable to read sidecar {sidecar_path}: {error}")
+                    print(
+                        f"Unable to read sidecar "
+                        f"{sidecar_display_path}: {error}"
+                    )
 
             catalog_value = metadata.get("catalog", "N/A")
             published_value = metadata.get("published", "No")
@@ -347,7 +365,7 @@ def list_inventory(
                 continue
 
             results.append({
-                'media_sidecar': str(sidecar_path) if sidecar_path else "",
+                'media_sidecar': sidecar_display_path,
                 'duration': str(timedelta(seconds=duration_seconds)),
                 'catalog': catalog_value,
                 'published': published_value

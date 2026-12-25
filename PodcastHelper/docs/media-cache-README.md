@@ -57,7 +57,7 @@
 
 ### Cache File Composition
 
-- To save space in the cache file maintain the full path with file extention of the media file, plus the filename without an extension, as well as meta data.
+- To save space in the cache file, store the media file's path relative to `--media-root`, including its extension, plus the filename without an extension and metadata. Do not store the root path itself.
 -   The meta data includes date created, last modified, cache row update, and calculated fields like date derived from filename or metadata.
 
 -   Use `sqlite3` as the storage media (as bottlenecks have developed with CSV). Needs safe concurrent reads, incremental updates, and fast string filtering.

@@ -33,7 +33,7 @@
 
 ## Initial implementation
 
-- The shared helper is `scriptlib/episode_cache.py`. It stores one row per Markdown file using its content-root-relative path as the primary key. Common lookup fields (`filename`, `type`, `permalink`, `canonical`, `channel`, `catalog`, `published`, and `status`) are indexed or stored as columns; all YAML front matter is also preserved as JSON in `extra_meta`.
+- The shared helper is `scriptlib/episode_cache.py`. It stores one row per Markdown file using its content-root-relative path as the primary key; the root itself is not stored. Inventory output likewise prints paths relative to `--content-root`. Common lookup fields (`filename`, `type`, `permalink`, `canonical`, `channel`, `catalog`, `published`, and `status`) are indexed or stored as columns; all YAML front matter is also preserved as JSON in `extra_meta`.
 - `upsert_episode(s)` adds or changes records, `get_episode` retrieves a record by relative path, and `remove_episode` removes one.
 - `inventory.py --content-root ROOT --refresh` scans Markdown files (excluding hidden directories/files) and adds or updates rows for `type: Podcast`, `Webinar`, and `Training` by default. `--yaml-type TYPE` selects a different YAML type, such as `Short`, and may be repeated. `Proposal` and `Transcript` rows are removed from the cache because they are not episode inventory types. `--limit N` caps the number of eligible sidecars indexed during that refresh.
 - The database is stored at `ROOT/.podcasthelper/episode-cache.db`. `--content-root ROOT` without `--refresh` reports the existing cache and does not scan Markdown files.

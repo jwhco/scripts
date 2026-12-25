@@ -91,10 +91,11 @@ class InventoryTests(unittest.TestCase):
                 MODULE.list_inventory(root, channel="PHM")
 
             text = output.getvalue()
-            self.assertIn(str(root / "ready.md"), text)
+            self.assertIn("ready.md", text)
+            self.assertNotIn(str(root), text)
             self.assertIn("C123", text)
-            self.assertNotIn(str(root / "unready.md"), text)
-            self.assertNotIn(str(root / "other-channel.md"), text)
+            self.assertNotIn("unready.md", text)
+            self.assertNotIn("other-channel.md", text)
 
     def test_catalog_published_and_defaults_are_read_from_sidecars(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -107,7 +108,7 @@ class InventoryTests(unittest.TestCase):
             build_cache(
                 root,
                 [
-                    ("episode.mp4", 1200, "episode.md"),
+                    ("episode.mp4", 1200, str(root / "episode.md")),
                     ("plain.mp4", 1200, "plain.md"),
                 ],
             )
@@ -118,16 +119,18 @@ class InventoryTests(unittest.TestCase):
 
             text = output.getvalue()
             self.assertIn(
-                f"{root / 'episode.md'}\t0:20:00\t\tC1\t2026-01-02", text
+                "episode.md\t0:20:00\t\tC1\t2026-01-02", text
             )
+            self.assertNotIn(str(root), text)
             self.assertNotIn("plain.mp4", text)
 
             output = io.StringIO()
             with redirect_stdout(output):
                 MODULE.list_inventory(root)
             self.assertIn(
-                f"{root / 'plain.md'}\t0:20:00\t\tN/A\tNo", output.getvalue()
+                "plain.md\t0:20:00\t\tN/A\tNo", output.getvalue()
             )
+            self.assertNotIn(str(root), output.getvalue())
 
     def test_missing_sidecar_reports_error_and_continues(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -148,8 +151,9 @@ class InventoryTests(unittest.TestCase):
                 MODULE.list_inventory(root, channel="ABR")
 
             text = output.getvalue()
-            self.assertIn(f"File Not Found, {root / 'missing.md'}", text)
-            self.assertIn(str(root / "ready.md"), text)
+            self.assertIn("File Not Found, missing.md", text)
+            self.assertIn("ready.md", text)
+            self.assertNotIn(str(root), text)
 
 
 if __name__ == "__main__":

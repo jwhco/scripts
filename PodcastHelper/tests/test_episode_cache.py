@@ -142,7 +142,8 @@ class EpisodeCacheTests(unittest.TestCase):
             finally:
                 connection.close()
             self.assertEqual(paths, ["b.md"])
-            self.assertIn(str(content_root / "b.md"), output.getvalue())
+            self.assertIn("b.md", output.getvalue())
+            self.assertNotIn(str(content_root), output.getvalue())
 
     def test_default_yaml_types_include_podcast_webinar_and_training(self):
         with tempfile.TemporaryDirectory() as temp_dir:
