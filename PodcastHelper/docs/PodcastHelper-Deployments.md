@@ -97,6 +97,27 @@ Steps:
 4. Provide a report to user,
 5. END
 
+
+### Migrate Media Out of Content Library
+
+Purpose:
+
+- Create media sidecars in a content library before moving that media to a media device. This leaves a place holder in the content library.
+- The media can be moved, then the place holder referenced. The media purged from a git repo, shrinking the size of the content library.
+- Media (e.g. .m4a, .wma) on a media device would be more secure, less likely to get corrupted with `git pull`. Consolidate media for future indexing.
+- You would know the media existed because the sidecar can be referenced with a search-and-replace, `media-name.wma` to `media-name.md` in content library.
+
+Steps:
+
+1. Run, `python3 PodcastHelper/discover.py --media-root /path/to/content-library/` to build media sidecar.
+2. Search and replace, `media-name.mp3` to `media-name.md` in any wikilink references. Do in VsCode with up to date repo.
+3. Move all media files into a new media device. Best done on new external drive, rather than merging. Need to be able to verify.
+   1. Can be done with Adobe Bridge, backing up while moving files. Work through one media type at a time.
+4. Run, `python3 PodcastHelper/discover.py --media-root /path/to/new-media/` to build catalog. Compare results.
+5. Once all the media is on the new device, then media can be purged from the content library. Including removing it from the repo.
+6. The new media device can be merged with another media device after verifying you got all the files. Use a tool that would syncronize the media cache, then merge. (Pending Feature)
+7. END
+
 ## Configuration
 
 - `environment`, Are you running in WSL, Local, or K8S?
