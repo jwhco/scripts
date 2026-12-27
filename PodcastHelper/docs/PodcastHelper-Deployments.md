@@ -50,11 +50,11 @@ Steps:
     1. Determines what is eligible by searching the media root for audio and video longer than 10 minutes.
     2. At this point it doesn't know anything about the content library. Focus is on the media device discovery.
 2. Build or refresh the episode cache with `python3 PodcastHelper/inventory.py --content-root /mnt/c/Users/User/GitHub/obsidian/ --refresh`.
-3. Run inventory with both roots to choose a picklist, for example `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/ --published false`.
+3. Run inventory with both roots to choose a picklist, for example `python3 PodcastHelper/inventory.py --media-root /mnt/e/Media/ --content-root /mnt/c/Users/User/GitHub/obsidian/ --published false --limit 10`.
 4. Select episode from names provided.
 5. END
 
-### Find Status of an Episode or Media By Filename
+### Find Status of an Episode or Media By Filename (Pending Feature)
 
 Steps: (Pick one)
 
@@ -69,7 +69,7 @@ Notes:
     - Bullet point the key ideas and concepts from the video in the media sidecar. Note the scene, actions, and mentions.
     - Classify the video by `channel` and `catalog` via the YAML front matter. Mapping here may take research outside the media.
 
-### From Podcast Episode to Syndication Sidecar
+### From Podcast Episode to Syndication Sidecar (Pending Testing)
 
 Purpose:
 
@@ -82,7 +82,7 @@ Steps:
 
 If ran in the Obsidian vault (or content library) the markdown syndication sidecars will be stored in the same directory as the podcast episode was found.
 
-### Exporting Podcast Length Media
+### Exporting Podcast Length Media (Pending Testing)
 
 - Export media file to updload from a different machine, or for editing, or other processing.
 
@@ -98,7 +98,7 @@ Steps:
 5. END
 
 
-### Migrate Media Out of Content Library
+### Migrate Media Out of Content Library (Pending Feature)
 
 Purpose:
 
