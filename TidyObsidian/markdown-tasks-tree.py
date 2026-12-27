@@ -111,7 +111,7 @@ def display_tree(graph, task_map, root_tasks=None, indent=0, max_depth=5, visite
             continue
         
         # Format: indent + optional box corner + task text + status
-        status_char = 'x' if task.get('status') == 'done' else ' '
+        status_char = {'done': 'x', 'in_progress': '/'}.get(task.get('status'), ' ')
         task_text = task.get('text', 'Unknown')
         prefix = '└── ' if show_prefix else ''
         print(' ' * indent + prefix + f"[{status_char}] {task_text}")
@@ -230,6 +230,11 @@ Examples:
     
     # Options
     parser.add_argument(
+        '--include-completed',
+        action='store_true',
+        help='Include completed tasks in the tree (default: open and in-progress only)'
+    )
+    parser.add_argument(
         '--limit',
         type=int,
         default=None,
@@ -251,6 +256,10 @@ Examples:
         print(f"Error: {e}", file=sys.stderr)
         return 1
     
+    # Apply status to the whole tree before selecting and limiting root tasks.
+    if not args.include_completed:
+        tasks = [task for task in tasks if task['status'] != 'done']
+
     # Filter tasks based on the specified filter (optional)
     if args.hashtag:
         filtered_tasks = filter_tasks_by_hashtag(tasks, args.hashtag)
