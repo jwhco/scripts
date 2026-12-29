@@ -4,11 +4,12 @@
 Find similar files in a directory tree # and group them by their normalized names. 
 
 Features:
-- Recursively scans all files in the specified directory. Omit directories hidden or templates.
+- Recursively scans files, skipping hidden entries and Templates directories.
 - Normalizes filenames by removing numeric prefixes (except Zettelkasten keys), punctuation, and standardizing separators.
 - Groups files with similar normalized names together for easy identification.
 """
 
+import os
 import re
 import argparse
 from pathlib import Path
@@ -69,11 +70,15 @@ def normalize(name: str) -> str:
 def main(root=".", limit=None):
     groups = defaultdict(list)
 
-    for path in Path(root).rglob("*"):
-        if is_in_hidden_dir(path):
-            continue
-        if path.is_file():
-            key = normalize(path.name)
+    if is_in_hidden_dir(Path(root)):
+        return
+    for directory, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d != "Templates"]
+        for name in files:
+            path = Path(directory) / name
+            if name.startswith(".") or not path.is_file():
+                continue
+            key = normalize(name)
             if key:
                 groups[key].append(path)
 

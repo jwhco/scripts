@@ -3,6 +3,7 @@
 High-performance duplicate / near-duplicate Markdown scanner.
 
 Features:
+- Skip Templates directories and filenames containing "template" in any letter case.
 - Whole-file hashing to skip redundant block comparisons.
 - Multiprocessing for file reading/filtering/hashing and block extraction.
 - Token-based Jaccard similarity for fast near-duplicate detection.
@@ -50,7 +51,11 @@ def remove_wikilinks(text):
 def get_markdown_files():
     try:
         result = subprocess.run(
-            ["git", "ls-files", "*.md", "*.markdown"],
+            [
+                "git", "ls-files", "--", "*.md", "*.markdown",
+                ":(exclude,glob)**/Templates/**",
+                ":(exclude,glob,icase)**/*template*",
+            ],
             capture_output=True,
             text=True,
             check=True,
