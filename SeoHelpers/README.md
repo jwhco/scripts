@@ -13,9 +13,6 @@
 - *bing_url_submission*, Submit the provided URL to the Bing search engine.
 - *tool-build-urllist.py*, Print the links on the page specified by `--url`, one per line.
 
-  ```bash
-  python3 tool-build-urllist.py --url 'https://example.org/' > urllist.txt
-  ```
 
 
 > Copyright 2024-2026 [JWH Consolidated LLC](https://www.jwhco.com/?utm_source=repository&utm_medium=github.com&utm_content=scripts-seo-helpers) All rights reserved.

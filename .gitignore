@@ -25,6 +25,7 @@ __init__.py
 *.db
 .podcasthelper/
 .tidyobsidian/
+urllist.txt
 
 ## Temporary
 .swp
