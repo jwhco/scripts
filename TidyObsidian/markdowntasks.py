@@ -21,7 +21,9 @@ def extract_tasks_from_line(line):
     # Extract task status
     if line.startswith('- [ ]'):
         task['status'] = 'todo'
-    elif line.startswith('- [x]'):
+    elif line.startswith('- [/]'):
+        task['status'] = 'in_progress'
+    elif line.startswith(('- [x]', '- [X]')):
         task['status'] = 'done'
     else:
         return None
