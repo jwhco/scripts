@@ -14,11 +14,13 @@ from pathlib import Path
 SERIAL_PATTERN = re.compile(r'^(\d{8}\d{4})')
 
 def find_markdown_files(root_dir):
-    """Find all .md files recursively."""
+    """Find Markdown files outside hidden, Templates and node_modules directories."""
     md_files = []
     for dirpath, dirnames, filenames in os.walk(root_dir):
-        # Skip hidden directories and .obsidian, .git, .trash
-        dirnames[:] = [d for d in dirnames if not d.startswith('.') and d not in {'.obsidian', '.git', '.trash', 'node_modules'}]
+        dirnames[:] = [
+            d for d in dirnames
+            if not d.startswith('.') and d not in {'Templates', 'node_modules'}
+        ]
         for fname in filenames:
             if fname.endswith('.md'):
                 full_path = os.path.join(dirpath, fname)
