@@ -1,61 +1,134 @@
 ---
 script: find-duplicate-blocks.py
 author: Justin Hitt
+status: Draft
 ---
-
 
 # Find Duplicate Blocks
 
-## Purpose
+## Summary
 
-- Identify blocks of duplicate text across an entire directory tree.
-- Script works very well with any directory full of Markdown. Any file based note-taking.
-- Find thin content. Files that are pretty much empty will show up as duplicate.
+Find exact duplicate Markdown files and duplicate or near-duplicate text blocks across a Git repository. The script reports candidate matches for a person to review; it does not change files.
 
-## Usage
+This document is a lightweight requirements brief. It records the business need, scope, current behavior, and candidate improvements without treating unvalidated ideas as commitments.
 
-Go to working directly. Call script by full path.
+## Business Need
+
+Large Markdown repositories can accumulate repeated or nearly repeated content. Finding it manually is time-consuming. The tool helps maintainers locate candidates so they can decide what, if anything, to clean up.
+
+Reducing duplicate content conserves disk space, improves accuracy, prevents over weighting of concepts in clustering.
+
+## Users and Value
+
+- **Repository maintainers** use the report to find and review repeated content.
+- **Vault owners** use the scan to support repository quality and cleanup.
+- **Operators** run scans on workstations or other compute environments and need clear feedback about progress and failures.
+- **Portfolio reviewers** can use the project to understand its objectives, requirements, trade-offs, and development decisions.
+
+## Scope
+
+The current tool:
+
+- Scans Git-tracked `.md` and `.markdown` files.
+- Finds exact duplicates based on filtered file content.
+- Compares overlapping five-line blocks for duplicate and near-duplicate content.
+- Reports candidate matches and their file locations.
+- Reads files without changing them.
+
+It does not automatically edit, merge, or delete content. Untracked files, other file formats, and automatic cleanup are out of scope.
+
+## Requirements
+
+### Business requirements
+
+- **BR-1:** Help repository maintainers locate duplicate Markdown content.
+- **BR-2:** Make reported matches actionable by showing the relevant content and file locations.
+- **BR-3:** Support repeatable scans without changing repository content.
+
+### User and solution requirements
+
+- Discover Markdown files tracked by Git.
+- Identify exact duplicates and candidate near-duplicate blocks across files.
+- Exclude YAML front matter, empty lines, headings beginning with `##`, and lines shorter than the configured threshold.
+- Allow users to remove wikilinks from comparison with `--ignore-wikilink`.
+- Print whole-file matches, block matches, and file/line locations.
+- Warn when a file cannot be read and continue scanning.
+- Use available CPU resources for parallel file reading and block extraction.
+
+## Current Use
+
+Run from the repository root:
 
 ```bash
 python3 TidyObsidian/find-duplicate-blocks.py --ignore-wikilink --ignore-short-lines 20
 ```
 
-Wait for report. Script will use as much processor as possible to finish quickly.
+Options:
 
-- When a duplicate is found, search for it globally in your note-taking applications. Address on case-by-case basis.
-- Understand it is possible there are false positive matches. Unable to avoid when working with large files.
+- `--ignore-wikilink` removes `[[wikilinks]]` before comparing lines.
+- `--ignore-short-lines <n>` sets the minimum line length; the default is 20 characters.
 
+## Current Behavior and Rules
 
-## Issues
+- File discovery uses `git ls-files`; only tracked Markdown files are scanned.
+- YAML front matter is skipped when it begins with `---`.
+- Lines beginning with `##`, blank lines, and lines shorter than the configured threshold are skipped.
+- Exact whole-file matches use a SHA-256 hash of the filtered content.
+- Block comparisons use five-line blocks and a 90% Jaccard similarity threshold.
+- English stop words are excluded when selecting block signature tokens.
+- Whole-file duplicate groups are reported before block-level results.
+- Results are printed to the console. The operator reviews findings and decides what action to take.
 
-- Will need a way to save a cache or incrementally work. With a large repo, it's drawing up many files and takes a long time even on a good machine.
-- It's hard to tell if the script is running. Using a debugger it is running, however, there are no command line indicators that something started or is happening.
-- Script grinds out a lot of CPU and memory. Need a more incremental way of processing. Maybe read blocks into blocks on disk, then come back and compare. There are 38K files in this Obsidian vault. That's too many.
-- Make more command line friendly. Return any non-zero number of duplicate blocks. Have a `--silent` mode which writes the output to a local file in the root directory.
-- It looks like the script does scanning, then checking, and only shows output after all the blocks are checked. It needs to show output as it is checking.
-    - For later to add a limit in the number of finds, the reporting of finds needs to be done as the checks go on.
-    - Don't wait till the scanning is done to start showing some results.
-- The checking of files seems to be in parallel, however, the block checking is not in parallel or using multiple processors.
-    - Check larger blocks of hash. Check four or eight at a time. Sort through everything to check fasster.
+## Measures of Success
 
-## Requirements
+The tool is useful when it reliably finds relevant candidates, gives maintainers enough location information to review them, and completes on the repositories they care about.
 
-- There are certain files that will be exact duplicates. That includes files in similar root directories, one of which contains the word "Manuscript", or located in an "Export" directory. Skip over duplicates found in "Templates" too.
-- Determine which blocks in Markdown files are duplicate. Run through whole files first, then if desired run through individual files. When checking a whole file, a checksum is good enough.
-- Report of possible duplicate files, or percent duplicate. Report with "=== Similar files: %% match ===" then list of markdown files. That's enough for an operator to search on strings to find files.
-- Ignores headers `##` and `##` because those are likely to be similar in note-taking templates.
-- Completely ignore YAML front matter materials. Metadata contained is highly likely to be duplicate across many files.
-- Use of parallel scanning with multiprocessing. For file reading, filtering, hashing, and block extraction.
-- Near-duplicate whole-file detection (e.g., 90% simliar entire files.)
-- Token-based Jaccard similarity for fast near-duplicate detection.
-- Reduce lines that include wikilink, option to ignore wikilink all together.
-- A `--limit-results <n>` option, list "whole-file duplicates" then quite after result count. This way I'm comparing flew blocks. Have a default being all blocks, with limis being {500, 1K, 10K, 1M} type format.
-    - The rational is you've got to fix what it finds. So if the script runs, finds the first 100, then you can fix the first 100 and run it again. Not wait for it to run 78K hashes.
-    - It still may need to hash the entire site before it does a certain number of checks. Limit the length of results presented because the represents work to do.
+Performance targets, acceptable false-positive rates, and supported repository sizes have not yet been established. These should be measured against representative repositories before being treated as acceptance targets.
 
-- Because the Obsidian vault is in a Git repo, use the Git local metadata to find files faster. Avoid heavy disk reads until looking at file context.
+## Assumptions and Constraints
 
-- Use stop words to skip tokenization of low value text. Overall reducing the number of tokens to compare.
+- The scan runs inside a Git working tree and the operator can read its files.
+- Python, Git, and the script's required dependencies are installed.
+- Similarity results are candidates, not proof that content should be removed.
+- Runtime and memory usage depend on repository size and content.
+- The current implementation does not provide incremental caching, a result limit, or a report file.
 
+## Risks and Open Questions
+
+- Large repositories may use substantial CPU and memory or take a long time to scan.
+- Similarity matching can produce false positives; acceptable rates are unknown.
+- Progress is limited, so a long scan may appear idle.
+- Should scans include untracked files?
+- What repository size and runtime should be supported?
+- What result format, progress display, and exit-code behavior would best support interactive and automated use?
+- Should caching or incremental scans be prioritized?
+
+## Candidate Improvements
+
+These are ideas for evaluation, not approved requirements:
+
+- Show progress through scanning and comparison.
+- Limit the number of reported matches.
+- Write reports to a file or support quiet operation.
+- Define useful exit codes for automation.
+- Add caching or incremental processing.
+- Benchmark runtime and memory against representative repositories.
+
+## Acceptance Checks
+
+Before calling a change complete, verify the relevant behavior with representative Markdown fixtures:
+
+- Exact duplicate files are grouped.
+- Matching blocks in different files are reported with locations.
+- Near-duplicate matching follows the configured similarity rule.
+- Front matter, headings, short lines, and optional wikilink filtering behave as described.
+- Unreadable files produce a warning without aborting the scan.
+- The script does not modify scanned files.
+
+For each enhancement, add a focused test or documented manual check and record any unresolved trade-offs.
+
+## Change Notes
+
+Keep this brief focused on user needs, behavior, constraints, and decisions. Put detailed implementation design in code comments or a separate specification only when it is needed. Update this document when user-visible behavior or agreed requirements change.
 
 /EOF/
