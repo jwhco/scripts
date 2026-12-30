@@ -193,7 +193,8 @@ def find_duplicates(
     file_contents = {f: lines for f, lines, h in results}
     file_hashes = defaultdict(list)
     for f, lines, h in results:
-        if h:
+        # Notes with no comparable lines all have the same empty-content hash.
+        if h and lines:
             file_hashes[h].append(f)
 
     # Step 2: Whole-file duplicates
