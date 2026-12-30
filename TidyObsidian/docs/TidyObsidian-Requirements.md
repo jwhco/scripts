@@ -15,6 +15,10 @@
 
 - A central configuration file for the `TidyObsidian` to maintain tables for `channel` and domain relationships. As well as `platform` to common name and domain relationships.
 
+### Todo
+
+- Use `--content-root` as a command line argument to designate Obsidian vault location. This would be consistent with other tools.
+
 ## Stakeholders
 
 - Subject-matter expert,

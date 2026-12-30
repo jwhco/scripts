@@ -17,7 +17,7 @@ author: Justin Hitt
 Go to working directly. Call script by full path.
 
 ```bash
-python3 find_duplicate_blocks.py --ignore-wikilink --ignore-short-lines 20
+python3 TidyObsidian/find-duplicate-blocks.py --ignore-wikilink --ignore-short-lines 20
 ```
 
 Wait for report. Script will use as much processor as possible to finish quickly.
