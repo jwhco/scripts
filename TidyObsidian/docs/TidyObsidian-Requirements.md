@@ -13,6 +13,8 @@
 
 ## Requirements
 
+- Always ignore the `Templates` directory and filenames that contain `Template` in any case. 
+
 - A central configuration file for the `TidyObsidian` to maintain tables for `channel` and domain relationships. As well as `platform` to common name and domain relationships.
 
 ### Todo
