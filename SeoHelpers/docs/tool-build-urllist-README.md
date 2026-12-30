@@ -7,8 +7,38 @@
 
 ## Usage
 
+Extract all URLs for a specific website:
+
   ```bash
   python3 SeoHelper/tool-build-urllist.py --url 'https://example.org/' > urllist.txt
   ```
+
+The resulting format conforms to `urllist.txt` sitemap file best practices. Upload to your website when complete.
+
+## Requirements
+
+### Todo
+
+
+- Check the header of every URL to verify it is canonical, without error, and not a redirect. Build a list of URLs that are accessable. Print to standard error message briefly describing the problem.
+
+
+- Script will produce no more than 50,000 URLs as per `urllist.txt` best practices. If more than 50,000 URLs exist, then purge everything with URL arguments. Printing only the first 50,000 URLs.
+- Before printing URLs, sort, remove duplicates, and validate format. Use `urllib.parse.urlparse` to keep library use consistent.
+- Always produce to standard output UTF-8 characterset. This best preserves URL structure. User may pipe this output to another tool or a local `urllist.txt` file.
+
+### Doing
+
+- The `urllist.txt` output must only contain URLs for the designated domain presented on `--url`, in the format as verified to be canonical.
+
+### Done
+
+- The putput includes both `--url` value as domain and retrieved directory paths. The command `--url https://domain.tld/` will produce `https://domain.tld/page.html` as is best practice for `urllist.txt` in SEO. (#12)
+
+
+
+### Hold
+
+- Command line argument `--random` to randomly sort output before presenting. Any randomization happens after deduplication and URL validation.
 
 > Copyright 2026-2027 [JWH Consolidated LLC](https://www.jwhco.com/?utm_source=repository&utm_medium=github.com&utm_content=tool-build-urllist) All rights reserved.
