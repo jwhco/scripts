@@ -10,6 +10,22 @@
 - Run scripts from command-line, later be a function in CLI #TidyObsidian tool. Standardize arguments and unix like tool interactions.
 - Must function well via SSH or VsCode terminal. Assume user is remote. Use libraries like `argparse` or `click` to create a Claude-Code similar command-line application.
 
+## Export a dependency tree to Markdown
+
+Run `python markdown-tasks-tree.py --outline --hashtag demo notes.md > dependencies.md`
+to keep the tree aligned in a Markdown preview. The outline uses a fenced text
+block without task checkboxes, so scanning the export won't add another copy
+of each task. The default terminal output is unchanged.
+
+```text
+Plan #demo [id:: a]
+├── Draft [dependsOn:: a] [id:: b] (in progress)
+│   └── Review [dependsOn:: b] [id:: c]
+└── Prepare slides [dependsOn:: a] [id:: d]
+```
+
+Add `--include-completed` to show finished tasks with a `(done)` label.
+
 ## Specifications
 
 - The three character indent, `└──` lets you have a 'T' in the middle. This makes the long `|` multple line link work.
