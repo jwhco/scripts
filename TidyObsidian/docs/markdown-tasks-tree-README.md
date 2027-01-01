@@ -10,21 +10,7 @@
 - Run scripts from command-line, later be a function in CLI #TidyObsidian tool. Standardize arguments and unix like tool interactions.
 - Must function well via SSH or VsCode terminal. Assume user is remote. Use libraries like `argparse` or `click` to create a Claude-Code similar command-line application.
 
-## Export a dependency tree to Markdown
 
-Run `python markdown-tasks-tree.py --outline --hashtag demo notes.md > dependencies.md`
-to keep the tree aligned in a Markdown preview. The outline uses a fenced text
-block without task checkboxes, so scanning the export won't add another copy
-of each task. The default terminal output is unchanged.
-
-```text
-Plan #demo [id:: a]
-├── Draft [dependsOn:: a] [id:: b] (in progress)
-│   └── Review [dependsOn:: b] [id:: c]
-└── Prepare slides [dependsOn:: a] [id:: d]
-```
-
-Add `--include-completed` to show finished tasks with a `(done)` label.
 
 ## Specifications
 
@@ -46,6 +32,21 @@ Add `--include-completed` to show finished tasks with a `(done)` label.
 - Extract key functions from `markdown-tasks-extract.py` to use here. Place in external file for use with both scripts. Write a library to contain common code.
 - Works with the markdown extensions `.md` and `.mmd` exclusively. Expect the markdown to be commonmark, GitHub flavored, or Pandoc markdown. The markdown may include YAML front matter.
 - Process all files with tasks. Optimize disk engagement to reduce overhead. Don't assume the markdown corpus is Obsidian. It could be managed by LogSeq, Zettlr, or FOAM.
+
+### Export a dependency tree to Markdown
+
+- Run `python TidyObsidian/markdown-tasks-tree.py --outline --hashtag demo notes.md > dependencies.md` to keep the tree aligned in a Markdown preview. 
+- The outline uses a fenced text block without task checkboxes, so scanning the export won't add another copy of each task. 
+- The default terminal output is unchanged.
+
+```text
+Plan #demo [id:: a]
+├── Draft [dependsOn:: a] [id:: b] (in progress)
+│   └── Review [dependsOn:: b] [id:: c]
+└── Prepare slides [dependsOn:: a] [id:: d]
+```
+
+- Add `--include-completed` to show finished tasks with a `(done)` label.
 
 ## User Story
 

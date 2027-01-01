@@ -1,9 +1,9 @@
 ---
-tags: 
-- note-taking
-- obsidian-utility
-- second-brain
-- quality-assurance
+tags:
+    - note-taking
+    - obsidian-utility
+    - second-brain
+    - quality-assurance
 date: 2023-10-27
 updated: 2025-12-23
 type: Readme
@@ -30,7 +30,7 @@ workflow: Approved
 
 ## Usage
 
-- Run from the root of the Obsidian vault. Checkout `scripts` and `obsidian` in the same workspace next to each other. Then run using `python3 ../scripts/TidyObsidian/find_similar_filenames.py` in the vault root.
+- Run from the root of the Obsidian vault. Checkout `scripts` and `obsidian` in the same workspace next to each other. Then run using `python3 ../scripts/TidyObsidian/find-similar-filenames.py` in the vault root.
 - Run on a Kubernetes pod away from the workstation. Many of these scripts are CPU-intensive. If you have a large vault, running them on a cluster somewhere saves you a lot of headaches.
 - Always commit before making changes. Some of these scripts do bulk changes to your Obsidian vault. Make sure you can recover from a change. No backup files are created because of version control.
 
@@ -45,4 +45,3 @@ Use these scripts at your own risk. Look over the code carefully.
 > Copyright 2023 [JWH Consolidated LLC](https://www.jwhco.com/?utm_source=repository&utm_medium=github.com&utm_content=jwhco-scripts-readme) All rights reserved.
 
 /EOF/
-
