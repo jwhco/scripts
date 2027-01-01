@@ -10,6 +10,13 @@
 - Run scripts from command-line, later be a function in CLI #TidyObsidian tool. Standardize arguments and unix like tool interactions.
 - Must function well via SSH or VsCode terminal. Assume user is remote. Use libraries like `argparse` or `click` to create a Claude-Code similar command-line application.
 
+## Filter by hashtag
+
+`--hashtag Project` and `--hashtag "#project"` select the same root tasks.
+Quote the leading `#` so the shell passes it to the script. Matching ignores
+case and uses the whole tag, so `#Project-Plan` matches `--hashtag project-plan`
+and stays out of `--hashtag Project`. Dependent tasks need no matching tag.
+
 ## Export a dependency tree to Markdown
 
 Run `python markdown-tasks-tree.py --outline --hashtag demo notes.md > dependencies.md`
