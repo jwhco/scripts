@@ -19,6 +19,30 @@ def run_tree(*args, stdin=""):
 
 
 class MarkdownTasksTreeTest(unittest.TestCase):
+    def test_outline_aligns_siblings_and_preserves_status_without_checkboxes(self):
+        tasks = (
+            "- [ ] Plan #demo [id:: a]\n"
+            "- [/] Start [dependsOn:: a] [id:: b]\n"
+            "- [ ] Next [dependsOn:: b] [id:: c]\n"
+            "- [x] Done [dependsOn:: a] [id:: d]\n"
+        )
+        lines = run_tree("--outline", "--include-completed", "--hashtag", "demo", "-", stdin=tasks)
+        self.assertEqual(lines[1:], [
+            "```text",
+            "Plan #demo [id:: a]",
+            "├── Start [dependsOn:: a] [id:: b] (in progress)",
+            "│   └── Next [dependsOn:: b] [id:: c]",
+            "└── Done [dependsOn:: a] [id:: d] (done)",
+            "```",
+        ])
+        self.assertEqual(run_tree("-", stdin="\n".join(lines)), ["Showing 0 tasks"])
+
+    def test_outline_respects_depth_and_skips_empty_fences(self):
+        tasks = "- [ ] Parent #demo [id:: a]\n- [ ] Child [dependsOn:: a] [id:: b]\n"
+        lines = run_tree("--outline", "--max-depth", "1", "--hashtag", "demo", "-", stdin=tasks)
+        self.assertEqual(lines[1:], ["```text", "Parent #demo [id:: a]", "```"])
+        self.assertEqual(run_tree("--outline", "-", stdin="- [x] Done\n"), ["Showing 0 tasks"])
+
     def test_stdin_shows_open_and_in_progress_by_default(self):
         lines = run_tree("-", stdin="- [ ] Open\n- [/] Started\n- [x] Done\n")
         self.assertEqual(lines[0], "Showing 2 tasks")

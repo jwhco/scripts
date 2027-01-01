@@ -78,7 +78,8 @@ def build_dependency_tree(filtered_tasks, all_tasks):
     return graph, task_map, root_task_ids
 
 
-def display_tree(graph, task_map, root_tasks=None, indent=0, max_depth=5, visited=None, show_prefix=True):
+def display_tree(graph, task_map, root_tasks=None, indent=0, max_depth=5, visited=None,
+                 show_prefix=True, *, outline=False, guides=''):
     """Display the dependency tree in ANSI format with task descriptions.
     
     Args:
@@ -89,6 +90,8 @@ def display_tree(graph, task_map, root_tasks=None, indent=0, max_depth=5, visite
         max_depth: Maximum tree depth (default 5 for at least 3 meaningful levels)
         visited: Set of already-visited task IDs to prevent duplicates
         show_prefix: Whether to show the └── tree character (False for root level)
+        outline: Use tree guides and plain text instead of task checkboxes
+        guides: Continuation lines for ancestor branches in outline mode
     """
     if visited is None:
         visited = set()
@@ -101,7 +104,7 @@ def display_tree(graph, task_map, root_tasks=None, indent=0, max_depth=5, visite
     if max_depth <= 0 or not root_tasks:
         return
     
-    for task_id in root_tasks:
+    for index, task_id in enumerate(root_tasks):
         if task_id in visited:
             continue
         visited.add(task_id)
@@ -110,18 +113,26 @@ def display_tree(graph, task_map, root_tasks=None, indent=0, max_depth=5, visite
         if not task:
             continue
         
-        # Format: indent + optional box corner + task text + status
-        status_char = {'done': 'x', 'in_progress': '/'}.get(task.get('status'), ' ')
         task_text = task.get('text', 'Unknown')
-        prefix = '└── ' if show_prefix else ''
-        print(' ' * indent + prefix + f"[{status_char}] {task_text}")
+        child_guides = guides
+        if outline:
+            branch = ''
+            if show_prefix:
+                last = index == len(root_tasks) - 1
+                branch = '└── ' if last else '├── '
+                child_guides += '    ' if last else '│   '
+            status = {'done': ' (done)', 'in_progress': ' (in progress)'}.get(task.get('status'), '')
+            print(f"{guides}{branch}{task_text}{status}")
+        else:
+            status_char = {'done': 'x', 'in_progress': '/'}.get(task.get('status'), ' ')
+            prefix = '└── ' if show_prefix else ''
+            print(' ' * indent + prefix + f"[{status_char}] {task_text}")
         
         # Recursively display children
         children = graph.get(task_id, [])
         if children:
-            # Increment indent by 1 for each level (aligns in middle of previous └──)
-            child_indent = indent + 1
-            display_tree(graph, task_map, children, child_indent, max_depth - 1, visited, show_prefix=True)
+            display_tree(graph, task_map, children, indent + 1, max_depth - 1, visited,
+                         outline=outline, guides=child_guides)
 
 
 def filter_tasks_by_hashtag(tasks, hashtag):
@@ -201,6 +212,7 @@ def main():
 Examples:
   %(prog)s --hashtag Project
   %(prog)s --catalog personal --limit 5
+  %(prog)s --outline notes.md > dependencies.md
   cat file.md | %(prog)s --channel work -
   %(prog)s /path/to/notes
         """
@@ -233,6 +245,11 @@ Examples:
         '--include-completed',
         action='store_true',
         help='Include completed tasks in the tree (default: open and in-progress only)'
+    )
+    parser.add_argument(
+        '--outline',
+        action='store_true',
+        help='Export a fenced Markdown tree without task checkboxes'
     )
     parser.add_argument(
         '--limit',
@@ -299,7 +316,13 @@ Examples:
     # Include all dependencies of the filtered tasks
     graph, task_map, root_task_ids = build_dependency_tree(filtered_tasks, tasks)
     
-    display_tree(graph, task_map, root_task_ids, max_depth=args.max_depth, show_prefix=False)
+    fenced = args.outline and bool(root_task_ids) and args.max_depth > 0
+    if fenced:
+        print('```text')
+    display_tree(graph, task_map, root_task_ids, max_depth=args.max_depth,
+                 show_prefix=False, outline=args.outline)
+    if fenced:
+        print('```')
     
     return 0
 
