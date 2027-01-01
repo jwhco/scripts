@@ -49,8 +49,8 @@ def extract_tasks_from_line(line):
     task['created'] = metadata.get('created')
     task['dependson'] = metadata.get('dependson')
     
-    # Extract hashtags (#Project)
-    tags_pattern = re.compile(r'#(\w+)')
+    # Keep hyphenated tags such as #Project-Plan distinct from #Project.
+    tags_pattern = re.compile(r'#(\w+(?:-\w+)*)')
     tags = [tag.lower() for tag in tags_pattern.findall(full_text)]
     task['tags'] = tags if tags else []
 
@@ -61,6 +61,12 @@ def extract_tasks_from_line(line):
     task['dependencies'] = dependencies
 
     return task
+
+
+def filter_tasks_by_hashtag(tasks, hashtag):
+    """Match a whole tag using the lowercase, unprefixed form stored by the parser."""
+    tag = hashtag.removeprefix('#').lower()
+    return [task for task in tasks if tag in task.get('tags', [])]
 
 
 def get_tasks_from_file(file_path):

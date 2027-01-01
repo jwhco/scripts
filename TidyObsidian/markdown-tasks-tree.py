@@ -11,7 +11,12 @@ import os
 import re
 import sys
 from collections import defaultdict
-from markdowntasks import extract_tasks_from_line, get_tasks_from_file, get_tasks_from_directory
+from markdowntasks import (
+    extract_tasks_from_line,
+    filter_tasks_by_hashtag,
+    get_tasks_from_file,
+    get_tasks_from_directory,
+)
 
 def build_dependency_tree(filtered_tasks, all_tasks):
     """Build a hierarchical dependency tree from filtered tasks and their dependencies.
@@ -135,16 +140,6 @@ def display_tree(graph, task_map, root_tasks=None, indent=0, max_depth=5, visite
                          outline=outline, guides=child_guides)
 
 
-def filter_tasks_by_hashtag(tasks, hashtag):
-    """Filter tasks that contain the specified hashtag.
-    """
-    filtered_tasks = []
-    for task in tasks:
-        if hashtag in task.get('tags', []):
-            filtered_tasks.append(task)
-    return filtered_tasks
-
-
 def filter_tasks_by_catalog(tasks, catalog):
     """Filter tasks by catalog (implementation depends on catalog format).
     """
@@ -229,7 +224,7 @@ Examples:
     filter_group = parser.add_mutually_exclusive_group(required=False)
     filter_group.add_argument(
         '--hashtag',
-        help='Filter tasks by hashtag'
+        help='Filter roots by whole hashtag, ignoring case and an optional leading #'
     )
     filter_group.add_argument(
         '--catalog',

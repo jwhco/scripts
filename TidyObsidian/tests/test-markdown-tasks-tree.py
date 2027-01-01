@@ -19,6 +19,29 @@ def run_tree(*args, stdin=""):
 
 
 class MarkdownTasksTreeTest(unittest.TestCase):
+    def test_hashtag_selects_roots_by_whole_tag_and_keeps_dependents(self):
+        tasks = (
+            "- [ ] Plan #Project, draft [id:: a]\n"
+            "- [ ] Review [dependsOn:: a] [id:: b]\n"
+            "- [ ] Other #Projects\n"
+            "- [ ] Separate #Project-Plan\n"
+            "- [ ] Project in plain text\n"
+        )
+        for tag in ("Project", "project", "#PrOjEcT"):
+            with self.subTest(tag=tag):
+                self.assertEqual(run_tree("--hashtag", tag, "-", stdin=tasks), [
+                    f"Showing 1 tasks with hashtag '{tag}'",
+                    "[ ] Plan #Project, draft [id:: a]",
+                    " └── [ ] Review [dependsOn:: a] [id:: b]",
+                ])
+
+    def test_hashtag_matches_hyphenated_tags(self):
+        tasks = "- [ ] Plan #Project\n- [ ] Review #Other #Project-Plan.\n"
+        self.assertEqual(run_tree("--hashtag", "project-plan", "-", stdin=tasks), [
+            "Showing 1 tasks with hashtag 'project-plan'",
+            "[ ] Review #Other #Project-Plan.",
+        ])
+
     def test_outline_aligns_siblings_and_preserves_status_without_checkboxes(self):
         tasks = (
             "- [ ] Plan #demo [id:: a]\n"
