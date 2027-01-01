@@ -13,6 +13,7 @@
 - Be able to represent a Markdown task in several visual forms.
 - Allow editing of tasks in place, as well as in specific views.
 - Be able to extract YAML front matter and markdown separately. Such as tags and hashtags which may impact context. The YAML front matter allows understanding a Markdown file without ingesting the entire document.
+- For all tools, `--hashtag` narrows the scope of search and is implemented as a search function. How it works from the command-line argument is case insensative and recognizes both `#HashTag` and `tags` in YAML front matter.
 
 ### Commands
 
@@ -20,6 +21,11 @@
 - `markdown_tasks_extract.py` Print to the screen standardized markdown tasks no matter where they are found in the markdown repo.
 - `markdown_tasks_quality.py` Run a set of QACM functions on markdown tasks across repo, report where there are defects. Provide enough context to search for string to fix.
 - `markdown_tasks_fixid.py` Adds ID to every task that doesn't already have while cleaning up some formatting. Using Obsidian Dataview Tasks format.
+
+
+- Command-line argument `--channel` is case insensative, looks in the `channel` YAML front matter. Handles all standard formats for *contains* value provided.
+- Command-line argument `--catalog` is case insensative, looks at `catalog` YAML front matter. Handles all standard formats for *contains* value provided.
+- Command-line arguments `--limts` reduces the number of lines returned in reporting. This may still require reading the entire markdown repo, however, prints faster.
 
 ## Technical
 

@@ -20,7 +20,8 @@
 - Dependences between tasks are indicated by the `[dependsOn:: A1B2C3]` YAML containing the ID of a precuser task. The linked task will include `[id:: A1B2C3]` clearly stated.
 - Look at the [Obsidian Tasks plugin](https://github.com/obsidian-tasks-group/obsidian-tasks) repo for details on formatting. Also the [Tasks User Guide - Task Formats](https://publish.obsidian.md/tasks/Reference/Task+Formats/About+Task+Formats) for formatting.
 
-- The `--catalog A1234B`, `--channel ABC`, and `--hashtag HashTag` are all strings. Contents will vary, but it will always be a string with no spaces, not case sensative, and textually included on the task line or in the YAML front matter of the same document.
+- The `--catalog A1234B`, `--channel ABC`, and `--hashtag HashTag` are all strings. 
+  - Contents will vary, but it will always be a string with no spaces, not case sensative, and textually included on the task line or in the YAML front matter of the same document.
 - When determining urgency, all tasks will need to be extracted into memory, then dates calculated. Some dates will need to be updated with dates from the original note.
     - At very basic, use a network nodal relationship between dependences to determine which tasks are more important than others. A task with a lot of connections is more important than one with very few.
     - The task itself may have a `[priority:: high]` YAML value. If each of the possible priorities have a number value, then it can go in the decision matrix that determines urgency. Build a reference file, then model how [obsidian task plugin urgency](https://publish.obsidian.md/tasks/Advanced/Urgency) is calculated.
